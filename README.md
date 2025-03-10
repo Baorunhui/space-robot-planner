@@ -1,3 +1,11 @@
+# 更新内容
+本次更新了test_prompt，func_lib.py transform_code.py action.py
+test_prompt更新降低了llm出错概率
+前后端更新使转义报错信息可以直接显示在网页端，方便debug
+按照上次安装的原版README.md再次安装即可
+
+
+# 原版README.md
 本部分backend文件夹包括
 action.py  flask_server.py  func_lib.py  Readme.md  request_test.py  server_test.py  transform_code.py
 计划的实现是飞控中心将函数转义部分封装成为端口服务的形式，由open-webui前端调用接口完成转义
@@ -9,8 +17,7 @@ action.py  flask_server.py  func_lib.py  Readme.md  request_test.py  server_test
 ```
 docker stop open-webui
 docker rm open-webui
-docker run -d --network host -e OPENAI_API_BASE_URL=http://127.0.0.1:8000/v1 -e OPENAI_API_KEY=None  -e ENABLE_OLLAMA_API=False  -v open-webui:/app/backend/data -v /path/to/backend:/backend --name open-webui --restart always open-webui:ustc
-.1.0
+docker run -d --network host -e OPENAI_API_BASE_URL=http://127.0.0.1:8000/v1 -e OPENAI_API_KEY=None  -e ENABLE_OLLAMA_API=False  -v open-webui:/app/backend/data -v /path/to/backend:/backend --name open-webui --restart always open-webui:ustc.1.0
 ```
 其中```/path/to/backend```使用backend文件夹所在的路径
 

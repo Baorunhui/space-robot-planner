@@ -1,7 +1,7 @@
 """
 title: Function Transform
 author: ustc
-version: 0.1.0
+version: 0.1.1
 required_open_webui_version: 0.3.9
 """
 
@@ -53,6 +53,10 @@ class Action:
             error = response.json()["error"]
             print("error: ", error)
             show_response = error
+            if response.json()["markdown_table"] is not None:
+                mdtb_part = response.json()["markdown_table"]
+                print("converted parts: ", mdtb_part)
+                show_response += "\n已转义部分：\n" + mdtb_part
         else:
             show_response = response.json()["markdown_table"]
             print("------table-------")

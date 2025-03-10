@@ -52,7 +52,7 @@ set_power_off(adapter, start_time)
 4. 使用move_to_capture_pose_visual_servo之前需要先调用init_visual_servo_state
 
 【案例】
-当前可以执行任务的时段为：100~200s，250~400s。
+当前可以执行任务的时段为：100—200s，250—400s。
 当前机械臂末端1（end1）连接适配器WA，光照条件不佳。
 请控制机械臂从适配器WA爬行到适配器WB上。
 
@@ -62,12 +62,13 @@ available_time = [[100, 200], [250, 400]]
 
 # 定义一个时间计算函数
 class ComputeTime:
-    def __init__(self):
+    def __init__(self, available_time):
         self.current_t = 0
+        self.available_time = available_time
 
     def get_start_time(self, duration_t):
         result = -1
-        for a,b in available_time:
+        for a,b in self.available_time:
             if b < self.current_t:
                 continue
             
@@ -82,7 +83,7 @@ class ComputeTime:
                 return result
             
      
-timer = ComputeTime()
+timer = ComputeTime(available_time)
 
 # 由于光照不佳，使用线性增量方式运动到捕获位置。
 move_to_capture_pose_linear('WB', timer.get_start_time(40))
@@ -101,8 +102,10 @@ set_power_off('WB', timer.get_start_time(5))
 【输出格式】
 你需要使用python代码格式，输出对于上述功能函数的调用。需要包含的正确的函数名称和参数。
 注意：你只能使用上面提供的功能函数，不能使用假定存在的函数。不能包含冗余的、可能造成干扰的代码。
+注意：请在输出的最开始一定要定义available_time的范围
+注意：你可以直接通过timer.get_start_time()方法获得时间安排，此处参数为功能的执行持续时长。ComputeTime是内置的工具，无需你再实现
 
 【任务】
-当前可以执行任务的时段为：200~300s，350~450s。
+当前可以执行任务的时段为：200—300s，350—450s。
 当前机械臂末端2（end2）连接适配器WB，光照条件良好。
 请控制机械臂从适配器WB爬行到适配器WA上，再运动到以WA为基座的常态构型。

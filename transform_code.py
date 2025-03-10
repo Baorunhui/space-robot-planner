@@ -100,6 +100,7 @@ def code2json_parse(code):
     return json_obj, None
 
 from func_lib import *
+import copy
 def code2json_exec(code):
     """
     逐行解析可执行代码，生成转义后指令
@@ -122,11 +123,21 @@ def code2json_exec(code):
         exec(code, globals())
     except Exception as e:
         # 直接报错
+        e = str(e)
+        print('----------------error-----------------')
         print(e)
-        return None, e
+        # 清空并复制 func_lib.py 中的全局变量
+        json_obj_out = copy.deepcopy(json_obj)
+        json_obj.clear()
+        code_lines.clear()
+        return json_obj_out, e
 
-    print(json_obj)
-    return json_obj, None
+    print('----------------code2json--exec--success-----------------')
+    # 清空并复制 func_lib.py 中的全局变量
+    json_obj_out = copy.deepcopy(json_obj)
+    json_obj.clear()
+    code_lines.clear()
+    return json_obj_out, None
 
 table_header_template = """
 | 时间 | 指令函数 | 指令代号 | 备注 | 
@@ -180,7 +191,9 @@ def transform_code(original_content, model):
     print(json_obj)
     if error is not None:
         # code2json_exec的报错返回
-        return None, error
+        # 尝试 json2markdown 将正确的部分输出
+        mdtb_part = json2markdown(json_obj)
+        return mdtb_part, error
     if json_obj == None:
         # code2json_parse的报错返回
         return None, '生成转义错误'
@@ -207,51 +220,44 @@ def transform_code(original_content, model):
 # ```"""
 
 # original_content_test2 = """```python
-# from typing import List
-
-# # 定义时间计算类
+# available_time = [[200, 300], [350, 550]]
 # class ComputeTime:
-#     def __init__(self):
+#     def __init__(self, available_time):
 #         self.current_t = 0
-
-#     def get_start_time(self, duration_t: int) -> int:
-#         for a, b in [[200, 300], [350, 450]]:
+#         self.available_time = available_time
+#     def get_start_time(self, duration_t):
+#         result = -1
+#         for a, b in self.available_time:
+#             if b < self.current_t:
+#                 continue
 #             if a <= self.current_t and b > self.current_t + duration_t:
-#                 start_t = self.current_t
-#                 self.current_t += duration_t
-#                 return start_t
-#             if a > self.current_t:
-#                 start_t = a
+#                 result = self.current_t
+#                 self.current_t = self.current_t + duration_t
+#                 return result
+#             if a > self.current_t and b > a + duration_t:
+#                 result = a
 #                 self.current_t = a + duration_t
-#                 return start_t
-#         return -1
-
-# # 初始化时间计算器
-# timer = ComputeTime()
-
-# # 光照条件良好，使用视觉伺服方式运动到捕获位置
+#                 return result
+# timer = ComputeTime(available_time)
+# # 初步检查光照条件，满足使用视觉伺服运动
 # init_visual_servo_state(timer.get_start_time(2))
-
-# move_to_capture_pose_visual_servo('WA', timer.get_start_time(2))
-
-# # end2连接适配器WB，因此需要切换到end1捕获适配器WA
+# move_to_capture_pose_visual_servo('WA', timer.get_start_time(60))
+# # 释放end2,把目标移动到适配器WA（光照条件好，可以使用视觉伺服）
 # capture('end1', 'WA', timer.get_start_time(10))
-
-# # 切换适配器
+# # 适配器切换
 # switch('WB', 'WA', timer.get_start_time(20))
 # switch_check('WB', 'WA', timer.get_start_time(1))
-
-# # 释放WB并移动到捕获位置
+# # 末端释放适配器，其中断电也将发生
 # release_and_move_to_capture_pose('end2', 'WB', timer.get_start_time(45))
-
-# # 运动到常态构型，首先需要运动到中间构型
+# # 从适配器WA切换到中间构型
 # transform('WA中间构型', timer.get_start_time(30))
-# # 再运动到常态构型
+# # 从中间构型切换到常态构型
 # transform('WA常态构型', timer.get_start_time(30))
-
-# # 任务完成后，给适配器WA断电
+# # 关闭适配器电源
 # set_power_off('WA', timer.get_start_time(5))
 # ```
+
+# 这段代码描述了完成从适配器WB爬行到适配器WA，并从适配器WA抓取到中间构型、再转换到常态构型的整个过程。在这个过程中，确保所有的适配器操作都符合光照条件和机械臂的状态要求。
 # """
 
 # model = 'qwen'

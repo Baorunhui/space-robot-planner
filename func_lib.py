@@ -30,6 +30,47 @@ def generate_function(*arg_types):
 # 调用函数的方式保存在 code_lines[-1]
 # 对于要输出函数转义的自定义函数，需要把输出定向到 json_obj 中
 
+class ComputeTime:
+    def __init__(self, available_time):
+        self.current_t = 0
+        self.available_time = available_time
+
+    def get_start_time(self, duration_t):
+        result = -1
+        for a,b in self.available_time:
+            if b < self.current_t:
+                continue
+            
+            if a <= self.current_t and b > self.current_t + duration_t:
+                result = self.current_t
+                self.current_t = self.current_t + duration_t
+                return result
+            
+            if a > self.current_t and b > a + duration_t:
+                result = a
+                self.current_t = a + duration_t
+                return result
+            
+# class ComputeTime:
+#     def __init__(self):
+#         self.current_t = 0
+
+#     def get_start_time(self, duration_t):
+#         result = -1
+#         for a,b in available_time:
+#             if b < self.current_t:
+#                 continue
+            
+#             if a <= self.current_t and b > self.current_t + duration_t:
+#                 result = self.current_t
+#                 self.current_t = self.current_t + duration_t
+#                 return result
+            
+#             if a > self.current_t and b > a + duration_t:
+#                 result = a
+#                 self.current_t = a + duration_t
+#                 return result
+
 @generate_function(int, float)
 def add(a, b):
     return a + b
