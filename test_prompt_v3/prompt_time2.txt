@@ -52,50 +52,28 @@ set_power_off(adapter, start_time)
 4. 使用move_to_capture_pose_visual_servo之前需要先调用init_visual_servo_state
 
 【案例】
-当前可以执行任务的时段为：100—200s，250—400s。
+当前可以执行任务的时段为：2025-03-06T10:00:00 —— 2025-03-06T10:01:40，2025-03-06T14:00:00 —— 2025-03-06T14:02:30
 当前机械臂末端1（end1）连接适配器WA，光照条件不佳。
 请控制机械臂从适配器WA爬行到适配器WB上。
 
 Answer:
 ```python
-available_time = [[100, 200], [250, 400]]
+available_time = [["2025-03-06T10:00:00", "2025-03-06T10:01:40"], ["2025-03-06T14:00:00", "2025-03-06T14:02:30"]]
 
-# 定义一个时间计算函数
-class ComputeTime:
-    def __init__(self, available_time):
-        self.current_t = 0
-        self.available_time = available_time
-
-    def get_start_time(self, duration_t):
-        result = -1
-        for a,b in self.available_time:
-            if b < self.current_t:
-                continue
-            
-            if a <= self.current_t and b > self.current_t + duration_t:
-                result = self.current_t
-                self.current_t = self.current_t + duration_t
-                return result
-            
-            if a > self.current_t and b > a + duration_t:
-                result = a
-                self.current_t = a + duration_t
-                return result
-            
-     
+# 实例化一个内置的时间计算方法
 timer = ComputeTime(available_time)
 
 # 由于光照不佳，使用线性增量方式运动到捕获位置。
-move_to_capture_pose_linear('WB', timer.get_start_time(40))
+move_to_capture_pose_linear('WB', timer.get_start_time("40s"))
 # 由于end1连接适配器WA，则此时end2处于自由状态，需要使用end2去捕获WB
-capture('end2', 'WB', timer.get_start_time(10))
+capture('end2', 'WB', timer.get_start_time("10s"))
 # 捕获完成后，切换适配器，并检查
-switch('WA', 'WB', timer.get_start_time(20))
-switch_check('WA', 'WB', timer.get_start_time(1))
+switch('WA', 'WB', timer.get_start_time("20s"))
+switch_check('WA', 'WB', timer.get_start_time("1s"))
 # 适配器切换完成后，end1释放WA，此操作会给WA断电。
-release_and_move_to_capture_pose('end1', 'WA', timer.get_start_time(45))
+release_and_move_to_capture_pose('end1', 'WA', timer.get_start_time("45s"))
 # 任务完成后，只有WB处于供电状态，所以只需要给WB断电。
-set_power_off('WB', timer.get_start_time(5))
+set_power_off('WB', timer.get_start_time("5s"))
 ```
 
 
@@ -106,6 +84,6 @@ set_power_off('WB', timer.get_start_time(5))
 注意：你可以直接通过timer.get_start_time()方法获得时间安排，此处参数为功能的执行持续时长。ComputeTime是内置的工具，无需你再实现
 
 【任务】
-当前可以执行任务的时段为：200—300s，350—450s。
+当前可以执行任务的时段为：2025-03-06T10:30:00 —— 2025-03-06T10:31:40，2025-03-07T23:59:00 —— 2025-03-08T00:01:40。
 当前机械臂末端2（end2）连接适配器WB，光照条件良好。
 请控制机械臂从适配器WB爬行到适配器WA上，再运动到以WA为基座的常态构型。
