@@ -1,90 +1,111 @@
 # 更新内容
-本次更新了test_prompt，func_lib.py transform_code.py
-test_prompt更新支持新版时间格式（如2025-03-06T10:00:00）
-按照上次安装的原版README.md再次安装即可
+本次更新了知识库和工具两个功能，以实现辅助大模型进行复杂规划的能力
 
-## prompt区别
-prompt_time1系列
-prompt_time1（函数安排时间安排分开）.txt  prompt_time1（函数安排时间安排一起）.txt  prompt_time1.txt
-会直接让模型输出规划的时间，这可能导致不可靠的规划时间，如规划落在不可执行任务的时间段中、错误的时间格式等问题
+更新包内容：
+- docs文件夹：知识库内容
+- tool文件夹：工具内容
+- path_pic文件夹：转移路径图片
+- test_long_prompt文件夹：对于知识库版本的提示词设计
+- test_long_prompt_tool文件夹：对于工具版本的提示词设计
+- pic文件夹：对更新的图片说明
 
-prompt_time1.txt 是和原版 prompt_time1.txt 最接近的版本
-prompt_time1（函数安排时间安排一起）.txt 提示词会向大模型详细说明函数安排和时间安排的理由
-prompt_time1（函数安排时间安排分开）.txt 会将函数安排和时间安排的说明分成两个步骤
+本次更新为增量更新，只需要在运行的网页前端更改即可
 
-但是限于模型能力以及时间格式的复杂性，这三种方案都效果不理想
+经过测试，知识库版本的性能不如工具版本的性能。两部分独立，可以分别或者一起使用。
 
-prompt_time2
-会让模型调用内置的时间规划方法 timer 得到规划时间，这样得到的规划一定可以落在可执行任务的时间段中，并且生成的时间格式一定正确，但是可能有失大模型自主灵活性
-此方法生成的规划有时过长，导致预设的时间窗口（200—300s，350—450s）不够用，此时检查网页端报错可以发现。将窗口调大就可以解决这个问题（如350—550s）
+## 机械臂转移路径图
+path_pic文件夹提供了
+- path_simple.jpg：大臂爬行节点更多，但是缺少节点与节点之间的边信息
+- path_full.jpg：大臂爬行节点更少，但是包括节点与节点之间的边信息（如'HB停泊构型'节点到'MA常态构型'节点之间需要经过'HB组合调整构型I'边）
 
-# 原版README.md
-本部分backend文件夹包括
-action.py  flask_server.py  func_lib.py  Readme.md  request_test.py  server_test.py  transform_code.py
-计划的实现是飞控中心将函数转义部分封装成为端口服务的形式，由open-webui前端调用接口完成转义
-本部分代码中 action.py 是 open-webui 前端代码，其余都是我们实现的函数转义的后端demo，它将部署在host='0.0.0.0', port=5000，以模拟未来将实现的转义服务
-转义服务的实现可以参考 func_lib.py 的写法
+**注意** 从WB常态构型到WA常态构型的边，我们怀疑是图中笔误，因此把它改成了WB中间构型，而非图中的WA中间构型。如果确非笔误，可以在知识库和工具部分自行修改。
 
-由于部署函数转义的后端demo需要重新配置环境，但是原本 open-webui 容器的环境已经足以满足，所以借用它的环境
-## 重新运行docker容器，挂载backend目录
+考虑到之前原子事件规划中的两步骤，第一个transform是运动到“边”WB中间构型，第二个transform是运动到“节点”WA常态构型，所以提供转移路径图的边和节点信息都是有必要的
+```python
+# 控制机械臂从WB常态构型运动到以WA为基座的常态构型，需要先运动到WB中间构型，然后再运动到WA常态构型
+transform('WB中间构型', timer.get_start_time("30s"))
+transform('WA常态构型', timer.get_start_time("30s"))
 ```
-docker stop open-webui
-docker rm open-webui
-docker run -d --network host -e OPENAI_API_BASE_URL=http://127.0.0.1:8000/v1 -e OPENAI_API_KEY=None  -e ENABLE_OLLAMA_API=False  -v open-webui:/app/backend/data -v /path/to/backend:/backend --name open-webui --restart always open-webui:ustc
-.1.0
-```
-其中```/path/to/backend```使用backend文件夹所在的路径
 
-## 进入docker容器，测试后端服务
-```
-docker exec -it open-webui /bin/bash
-```
-进入容器（ctrl+D退出）
-```ls /backend```可以发现刚才挂载的目录。在主机该目录下的所有修改都会同步到容器中
-在一个终端输入
-```
-python /backend/server_test.py
-```
-在5000端口启动测试版后端
-在另一个终端，无论是否进入容器，都可以运行（因为容器内外端口互通）
-```
-python request_test.py
-```
-以模拟前端访问刚才的测试版后端，若输出
-```
-响应数据: {'stringB': '!dlrow ,olleH'}
-```
-说明后端通信已经实现，在启动后端的终端ctrl+C终止程序，以释放5000端口
+因此知识库和工具的实现都是将path_full.jpg的边和节点信息告知大模型
 
-## 进入docker容器，运行后端函数转义demo服务
-进入容器后
-```
-python /backend/flask_server.py
-```
-启动函数转义的后端demo，服务部署在5000端口，
-为了让服务运行，此终端不可关闭，服务的报错可以在此终端看
+## 知识库更新
+### 构建知识库
+open-webui提供了构建知识库的能力
+docs文件夹内提供了几个形式的知识库文档，以描述path_full.jpg的边和节点信息
+- 邻接表.md
+- 邻接矩阵.md
+- 路由选择表.md
+以添加 邻接表.md 到知识库为例，按照pic文件夹中的图片指示
+1.创建知识库
+2.命名知识库
+机械臂状态转移
+本表描述了机械臂的状态转移节点，以及转移中必经的中间状态
+注意设置可见性
+3.上传知识库文档
+这个上传的文档可以是pdf、word、markdown等多种格式
+4.知识库构建完成
+### 调用知识库
+5.调用知识库
+在对话时使用“#”，可以出现知识库选择，选择FILE就是只提供给大模型该文档信息，选择COLLECTION会提供在知识库集合下所有文档的信息
+接着使用test_long_prompt文件夹中的提示词即可
+6.调用知识库结果
+在模型输出时会标注查询了哪些文档，点击该标记还可以查看知识库相关性
+### 知识库版本评价
+知识库文档会把整幅图信息提供给大模型，因为信息太多而使大模型把握不住要点，所以常会有错误
+可以直接问大模型“怎么从HB停泊构型到MB常态构型”以测试
 
-## 修改open-webui前端
-访问http://localhost:8080/，以管理员身份登录
-
-### 创建前端action
+## 工具更新
+### 构建工具
+open-webui提供了构建工具的能力
+tool文件夹内提供了一个路径规划工具
 按照pic文件夹中的图片指示
-1.打开管理员面板
-2.新建函数
-3.复制函数
-将action.py的内容复制进来，记得填写函数名称，函数ID，函数描述
-保存即可
-4.启用函数
-### 修改模型配置
-5.找到模型，打开修改
-6.修改模型
-此处可以修改模型名称
-勾选函数转义功能
-此时回到聊天界面可以在模型回复后看到新的按键
-7.功能按键
+1.创建工具
+2.填写工具
+将 路径规划工具（带边）.py 的内容复制进来，添加相关信息并保存
+3.工具创建成功
+4.允许模型调用工具
+在管理员设置界面，选择模型并勾选工具即可
 
-此时可以开始测试，test文件夹下有测试prompt
+### 调用工具
+允许模型调用工具后，在对话框上方可以发现工具标记
 
-## 自定义函数库
-可以自定义需要解析的函数库，参考func_lib.py写法即可
-只有在此处添加了自定义函数，才能转义得出来
+在 路径规划工具（带边）.py 中，在class Tools中定义了
+```python
+async def plan_arm_path(
+        self,
+        start_end: tuple[str, str],  # 参数为起点和终点的元组
+        __user__: dict = {},
+        __event_emitter__: Optional[Callable[[Any], Awaitable[None]]] = None,
+    ) -> str:
+        """
+        根据用户输入规划机械臂从起点到终点的最短路径。
+
+        Args:
+            start_end: 包含起点和终点的元组，例如 ('MA常态构型', 'HB停泊构型')。
+
+        Returns:
+            格式化字符串，包含从起点到终点的最短路径或错误信息。
+        """
+```
+
+此工具plan_arm_path将以下面的简化格式告知大模型
+```python
+def plan_arm_path(
+    start_end: tuple[str, str]
+) -> str:
+    """
+    根据用户输入规划机械臂从起点到终点的最短路径。
+    Args:
+        start_end: 包含起点和终点的元组，例如 ('MA常态构型', 'HB停泊构型')。
+    Returns:
+        格式化字符串，包含从起点到终点的最短路径或错误信息。
+    """
+```
+由大模型自己选择是否调用，并决定调用时的参数，获得工具的返回结果
+
+对话时若触发调用工具，可以看到对话框出现"正在解析输入..."；"正在规划路径..."；"路径规划完成"等提示
+
+### 工具版本评价
+工具版本会把整幅图的信息筛选再返回给大模型，因此冗余信息更少
+可以直接问大模型“怎么从HB停泊构型到MB常态构型”以测试
