@@ -1,13 +1,12 @@
 from openai import OpenAI
 import re
 import ast
-
-IP = '192.168.1.32'
-PORT = 8008
+import os
 
 def LLM(prompt):
-    global IP, PORT
-    print(f'LLM IP: {IP}, port: {PORT}')
+    IP = os.getenv('llm_ip', 'localhost')
+    PORT = os.getenv('llm_port', '8000')
+
     client = OpenAI(
         api_key="EMPTY",
         base_url=f"http://{IP}:{PORT}/v1",

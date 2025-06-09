@@ -76,11 +76,11 @@ class Tools:
                 # 前端直接显示结果，表格名+表格
                 for i in range(len(response["result"]['markdown_table_list'])):
                     mdtb = response["result"]['markdown_table_list'][i]
-                    file_name = response["result"]['download_url_list'][i]
+                    file_name = response["result"]['download_path_list'][i]
                     show_response += f"**解析结果**：{file_name}\n" + mdtb + "\n\n"
                 # 前端直接显示结果，表格名+下载链接
-                download_url_list = response["result"]['download_url_list']
-                download_url_list = [self.base_url + url for url in download_url_list]
+                download_path_list = response["result"]['download_path_list']
+                download_url_list = [self.base_url + path for path in download_path_list]
                 download_str = " **下载链接**：\n" + "\n".join(download_url_list) + "\n"
                 print("------table-------")
                 print(show_response)

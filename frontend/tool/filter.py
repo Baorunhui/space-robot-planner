@@ -40,7 +40,7 @@ class Tools:
             tracking_file: 追踪文件（默认tracking_file.xlsx）
 
         Returns:
-            格式化字符串，包含从起点到终点的最短路径或错误信息。
+            提示信息，包含筛选结果或错误信息。
         """
         if __event_emitter__:
             await __event_emitter__(
@@ -97,7 +97,7 @@ class Tools:
 
             # 解析输出
             show_response = ""
-            download_url = ""
+            download_path = ""
             output_info = ""
             if response["error"] is not None:
                 error = response["error"]
@@ -125,17 +125,17 @@ class Tools:
             
             else:
                 show_response = response["result"]['markdown_table']
-                download_url = response["result"]['download_url']
+                download_path = response["result"]['download_path']
                 output_info = response["result"]['output_info']
                 print("------table-------")
                 print(show_response)
-                print(download_url)
+                print(download_path)
                 print(output_info)
 
                 # 前端直接显示输出的部分
                 if __event_emitter__:
                     await __event_emitter__(
-                        {"type": "message", "data": {"content": output_info + show_response+f'\n\n结果文件下载链接: {self.base_url}{download_url}\n'}}
+                        {"type": "message", "data": {"content": output_info + show_response+f'\n\n结果文件下载链接: {self.base_url}{download_path}\n'}}
                     )
                     await __event_emitter__(
                         {

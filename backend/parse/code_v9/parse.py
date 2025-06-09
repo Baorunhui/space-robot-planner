@@ -2,7 +2,6 @@
 
 import sys
 import os
-
 # 添加当前脚本所在目录到 sys.path
 sys.path.append(os.path.dirname(__file__))
 
@@ -11,6 +10,11 @@ import re
 import argparse
 from .llm import *
 from .utils import *
+
+
+from openpyxl.styles import Font
+from openpyxl.cell.rich_text import TextBlock, CellRichText
+from openpyxl.cell.text import InlineFont
 
 """
 异常表格处理：
@@ -22,11 +26,10 @@ from .utils import *
 5 时间缺失、时间单位缺失
 6 备注的特殊情况
 
+
 标准格式：
 序号 时间 事件 指令1 指令2 ...
 """
-
-from llm import IP, PORT
 
 SEQ_COL = 0
 TIME_COL = 1
@@ -45,30 +48,94 @@ def remove_replica(row):
             new_row.append(c)
     return new_row
 
+def remove_empty_char(row):
+    return [c.replace(' ', '').replace('\n', '') for c in row]
+    
 
-def extract_time_and_instruction(row):
+
+def match_time_v1(text):
     time_code_pattern = r'^[A-Za-z]+[0-9]+$'
     time_pattern = r'(T[A-Za-z0-9]+)([\+\-][0-9hms]+)?' # TE10
-    ins_pattern = r'([A-Z][A-Z0-9]{3,})'    # 4~20
+
+    time_match = re.findall(time_pattern, text)
+    if len(time_match):
+        time_code = time_match[0][0]
+        offset = time_match[0][1]
+        offset = offset.replace('min', 'm')
+        if not bool(re.match(time_code_pattern, time_code)): # 判定是否为字母+数字的组合
+            time_code, offset  = '', ''
+    else:
+        time_code, offset  = '', ''
+    return time_code, offset
+
     
+def match_time_v2(text, strict=True):
+    time_code_pattern = r'^T([A-Za-z]+)?(\d+)?$'     # T, T1, Tx1
+    time_offset_pattern = r'^[\+\-]?(\d+h)?(\d+m)?(\d+s)?$'     # +4m30s, 10m3s, 10s, 4m20
+
+    pattern = r'[A-Za-z0-9\+\-]+'
+
+    time_match = re.findall(pattern, text)
+    for m in time_match:
+        if '+' in m:
+            code, offset = m.split('+')
+            offset = '+' + offset
+        elif '-' in m:
+            code, offset = m.split('-')
+            offset = '-' + offset
+        elif m[0].isdigit():
+            code, offset = '', m
+        else:
+            code, offset = m, ''
+
+        # time code
+        if strict and len(code) == 0:
+            continue
+        
+        if len(code) and not bool(re.match(time_code_pattern, code)): # 判定是否为字母+数字的组合
+            continue
+
+        # time offset
+        _off = offset.replace('min', 'm')
+        if len(_off):
+            if len(code) > 0 and _off[-1].isdigit() and 's' not in _off:
+                _off += 's'
+            if not bool(re.match(time_offset_pattern, _off)):
+                continue
+
+        return code, offset
+    return '', ''
+
+
+        
+
+def match_instruction(text):
+    ins_pattern_0 = r'([A-Z][A-Za-z0-9]{3,})'    # 4~20
+    ins_pattern = r'^([A-Z][A-Z0-9]{3,})$'    # 4~20
+    
+    ins_match = re.findall(ins_pattern_0, text)
+    for ins_code in ins_match:
+        if bool(re.match(ins_pattern, ins_code)):
+            content = text.replace(ins_code, '')
+            # 去除特殊字符
+            content = content.lstrip('：')
+            return ins_code, content
+    return '', ''        
+    
+        
+
+def extract_time_and_instruction(row):    
     time = [('', '')]
     instruction = [('', '')]
 
     for text in row:
-        time_match = re.findall(time_pattern, text)
-        if len(time_match):
-            time_code = time_match[0][0]
-            offset = time_match[0][1]
-            if not bool(re.match(time_code_pattern, time_code)): # 判定是否为字母+数字的组合
-                time_code, offset  = '', ''    
+        time_code, offset = match_time_v2(text)
+        if len(time_code) + len(offset) > 0:
             time.append((time_code, offset))
         
-        ins_match = re.findall(ins_pattern, text)
-        if len(ins_match):
-            ins_code = ins_match[0]
-            # content = text.replace(ins_code, '').replace('\n', '').replace(' ', '')
-            content = text.replace(ins_code, '')
-            instruction.append((ins_code, content))
+        ins_code, ins_content = match_instruction(text)
+        if len(ins_code):
+            instruction.append((ins_code, ins_content))
     # print(time, instruction)
     
     t_scores = []
@@ -110,7 +177,7 @@ class Item:
     def __init__(self, raw, global_id):
         self.id = global_id
         self.raw = raw
-        self.row = remove_replica(raw)
+        self.row = remove_empty_char(remove_replica(raw))
         self.type = None    # head, note, empty, ins
         self.event = ''
         self.time_code = ''
@@ -150,10 +217,13 @@ class Item:
         self.time_code = t_code
 
         if len(t_off) and t_off[-1].isdigit():
-            self.time_offset = t_off + 's'
+            self.time_offset = t_off.replace('min', 'm') + 's'
             self.log += '补全时间单位s.'
         else:
-            self.time_offset = t_off     
+            self.time_offset = t_off.replace('min', 'm')    
+
+        if len(t_code) == 0 and len(t_off) > 0:
+            self.log += '时间代号缺失.' 
 
         self.ins_code = i_code
         self.ins_cont = i_cont.replace('\n', '').strip()
@@ -169,7 +239,7 @@ class Item:
             if len(i_code) and i_code in c:
                 i_idx = i
         
-        if t_idx > 0:
+        if t_idx >= 0:
             if t_idx < len(row) - 1:
                 self.event = row[t_idx + 1] 
             if t_idx != TIME_COL:
@@ -179,16 +249,27 @@ class Item:
             text = text.replace('判发', '').replace('R指令', '').replace('R序列', '').replace('序列', '')
             text = re.sub(r'[\0\n~]', '', text)
             self.note = text
-            if len(text) > 4 and USE_LLM:
-                result = query(str(row))
-                if result['duration'] is not None:
-                    self.time_duration = result['duration']
-                    self.log += f'使用LLM解析得到持续时间为{self.time_duration}，请核对.'
+            if len(text) > 4:
+                self.log += f'未解析字符串[{text}].'
+            # if len(text) > 4 and USE_LLM:
+            #     result = query(str(row))
+            #     if result['duration'] is not None:
+            #         self.time_duration = result['duration']
+            #         self.log += f'使用LLM解析得到持续时间为{self.time_duration}，请核对.'
         elif i_idx > 1:
             for i in range(i_idx-1, -1, -1):
                 if row[i] != '':
                     self.event = row[i]
                     break
+        
+        if t_idx == -1:
+            unkown = []
+            for c in row:
+                code, off = match_time_v2(c, strict=False)
+                if len(code + off) > 0:
+                    unkown.append(code + off)
+            if len(unkown):
+                self.log += f'未解析时间{unkown}.'
 
     def parse_with_llm(self):
         pass
@@ -246,7 +327,9 @@ class Event:
         for i in range(start_idx-1, -1, -1):
             # if self.items[i].ins_code == '':    # 指令代号为空
                 # continue
-            if len(self.items[i].time_duration):
+            if len(self.items[i].time_offset):
+                time_seqs[i] = str2sec(self.items[i].time_offset)
+            elif len(self.items[i].time_duration):
                 time_seqs[i] = time_seqs[i+1] - str2sec(self.items[i].time_duration)
                 self.items[i].log += f'时间补全，-{self.items[i].time_duration}, 请核验持续时间是否正确.'
             elif self.items[i].is_judge:
@@ -257,7 +340,7 @@ class Event:
                 self.items[i].log += f'时间补全，-20s.'
         # backward
         for i in range(start_idx+1, len(time_seqs), 1):
-            if len(self.items[i].time_code):    # 时间代号不为空
+            if len(self.items[i].time_code) or len(self.items[i].time_offset):    # 时间代号或时间偏移量不为空
                 time_seqs[i] = str2sec(self.items[i].time_offset)
             # elif self.items[i].ins_code == '':    # 指令代号为空
                 # continue
@@ -428,6 +511,34 @@ def merge(events):
 
 
 
+def set_font(ws, text, color='red'):
+    search_str = text
+
+    if color == 'red':
+        red_font = InlineFont(color="FF0000")   # 红色字体
+    elif color == 'yellow':
+        red_font = InlineFont(color="F05127")   
+    else:
+        red_font = InlineFont(color="000000") 
+
+
+    default_font = InlineFont()             # 默认字体（无格式）
+
+    for row in ws.iter_rows():
+        for cell in row:
+            if isinstance(cell.value, str) and search_str in cell.value:
+                parts = cell.value.split(search_str)
+                rich_text = CellRichText()
+
+                for i, part in enumerate(parts):
+                    if part:
+                        rich_text.append(TextBlock(default_font, part))
+                    if i < len(parts) - 1:
+                        rich_text.append(TextBlock(red_font, search_str))
+
+                cell.value = rich_text
+
+
 def make_excel(tables, save_path):
     head = ['特征点代号', '指令', '注入', '指令名称', '备注', 'log']
     all_tables = [head]
@@ -478,6 +589,14 @@ def make_excel(tables, save_path):
     for row in ws.iter_rows(min_row=1, max_row=ws.max_row):
         for cell in row:
             cell.border = thin_border
+
+    set_font(ws, '核验', 'red')
+    set_font(ws, '缺失', 'red')
+    set_font(ws, '未解析', 'red')
+    set_font(ws, '补全', 'yellow')
+
+    # 保存修改后的工作簿
+    wb.save('modified_file.xlsx')
     
     # 保存工作簿
     wb.save(save_path)
@@ -521,11 +640,12 @@ def format(raw_tables):
             tables.append(t)
     return tables
 
-def main(src_path, out_path, ip='localhost', port=8000):
+def main(src_path, out_path, ip='localhost', port='8000'):
     assert src_path[-5:] == '.docx'
     assert out_path[-5:] == '.xlsx'
-    PORT = port
-    IP = ip
+    
+    os.environ['llm_ip'] = ip
+    os.environ['llm_port'] = port
 
     raw_tables = read_doc(src_path)
     tables = format(raw_tables)
@@ -537,16 +657,16 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('-s', '--src', type=str, default='./data/程序格式-1.docx', help='源文件路径')
     parser.add_argument('-o', '--out', type=str, default='./data/result.xlsx', help='输出文件路径')
-    parser.add_argument('--modify_time', type=bool, default=True, help='把时间修正为重0开始')
-    parser.add_argument('--use_llm', type=bool, default=True, help='使用LLM')
+    # parser.add_argument('--modify_time', type=bool, default=True, help='把时间修正为重0开始')
+    # parser.add_argument('--use_llm', type=bool, default=False, help='使用LLM')
     parser.add_argument('-i', '--IP', type=str, default='localhost', help='LLM部署机器的IP地址')
-    parser.add_argument('-p', '--port', type=str, default='8008', help='LLM部署机器的端口')
+    parser.add_argument('-p', '--port', type=str, default='8000', help='LLM部署机器的端口')
     args = parser.parse_args()
 
     # MODIFY_TIME = args.modify_time
-    # USE_LLM = args.use_llm
-    print(f'LLM IP: {args.IP}, port: {args.port}')
-    tables_list = main(src_path=args.src, out_path=args.out, ip=args.IP, port=args.port)
-    print("=========================")
-    print(tables_list)
-    print("=========================")
+    # MODIFY_TIME = False
+    USE_LLM = False
+
+    main(src_path=args.src, out_path=args.out, ip=args.IP, port=args.port)
+
+    # print(args)

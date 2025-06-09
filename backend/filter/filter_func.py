@@ -37,7 +37,7 @@ def filter_func(original_content, model):
 
         result = {
             'markdown_table': mdtb,
-            'download_url': output_data['output_path'],
+            'download_path': output_data['output_path'],
             'output_info': output_data['output_info'],
         }
 

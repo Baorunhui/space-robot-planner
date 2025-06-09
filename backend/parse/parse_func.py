@@ -28,7 +28,7 @@ def parse_func(file_name_list, model):
             output_path = "/backend/downloads/" + datetime.now(tz).strftime("%Y%m%d%H%M%S") + file_name.split(".")[0] + ".xlsx"
             json_data = main(file_path, output_path)
             output_path_list.append(output_path)
-
+            
             headers = ['特征点代号', '指令', '注入', '指令名称', '备注', 'log']
             # json_data第一行和head重复了
             json_data = json_data[1:]
@@ -43,7 +43,7 @@ def parse_func(file_name_list, model):
         # 文件输出
         result = {
             'markdown_table_list': mdtb_list,
-            'download_url_list': output_path_list,
+            'download_path_list': output_path_list,
         }
 
         return result, None

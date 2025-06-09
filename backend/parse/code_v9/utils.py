@@ -221,3 +221,5 @@ def sec2str(second):
     if s > 0:
         text += f'{s}s'
     return text
+
+

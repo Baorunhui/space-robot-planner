@@ -40,6 +40,13 @@ if __name__ == "__main__":
     ]
     headers = ["name", "age", "city"]
 
+    # 如果数据是嵌套列表形式
+    json_data = [
+        ["Alice", 25, "New York"],
+        ["Bob", 30, "San Francisco"],
+        ["Charlie", 35, "Los Angeles"]
+    ]
+
     # 调用函数
     markdown_table = json2markdown(json_data, headers)
     print(markdown_table)
