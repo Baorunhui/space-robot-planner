@@ -7,6 +7,7 @@ from filter.filter_func import filter_func
 from parse.parse_func import parse_func
 from atom.atom_func import atom_func
 from plan.plan_func import plan_func
+from modify.modify_func import modify_func
 
 app = Flask(__name__)
 app.config['DEBUG'] = True
@@ -15,7 +16,7 @@ app.config['DEBUG'] = True
 @app.route('/func/<subpath>', methods=['POST'])
 def tool_subpath(subpath):
     data = request.get_json()
-    if subpath not in ['filter', 'parse', 'atom', 'plan']:
+    if subpath not in ['filter', 'parse', 'atom', 'plan', 'modify']:
         return jsonify({'error': f'Invalid subpath: {subpath}'}), 404
     # 检查输入字段
     if 'original_content' not in data:
@@ -42,6 +43,10 @@ def tool_subpath(subpath):
     # 复杂规划规则
     elif subpath == 'plan':
         result, error = plan_func(original_content, model)
+        print('debug: \n result:', result, '\n error:', error, '\n')
+        return jsonify({'result': result, 'error': error})
+    elif subpath == 'modify':
+        result, error = modify_func(original_content, model)
         print('debug: \n result:', result, '\n error:', error, '\n')
         return jsonify({'result': result, 'error': error})
 

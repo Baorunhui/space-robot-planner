@@ -31,6 +31,32 @@ def json2markdown(data, headers):
 
     return output
 
+def mdtb2json(markdown):
+    """
+    从markdown表格形式转成json形式
+
+    参数:
+    markdown (str): markdown表格形式数据
+
+    返回:
+    list: json形式的数据
+    """
+    lines = markdown.strip().split("\n")
+    if not lines:
+        return []
+
+    # 解析表头
+    headers = [header.strip() for header in lines[0].split("|")[1:-1]]
+    json_data = []
+
+    for line in lines[2:]:
+        values = [value.strip() for value in line.split("|")[1:-1]]
+        if len(values) != len(headers):
+            continue
+        json_data.append(dict(zip(headers, values)))
+
+    return json_data
+
 if __name__ == "__main__":
     # 示例数据
     json_data = [
@@ -41,12 +67,14 @@ if __name__ == "__main__":
     headers = ["name", "age", "city"]
 
     # 如果数据是嵌套列表形式
-    json_data = [
-        ["Alice", 25, "New York"],
-        ["Bob", 30, "San Francisco"],
-        ["Charlie", 35, "Los Angeles"]
-    ]
+    # json_data = [
+    #     ["Alice", 25, "New York"],
+    #     ["Bob", 30, "San Francisco"],
+    #     ["Charlie", 35, "Los Angeles"]
+    # ]
 
     # 调用函数
     markdown_table = json2markdown(json_data, headers)
     print(markdown_table)
+    recovered_json = mdtb2json(markdown_table)
+    print(recovered_json)
