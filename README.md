@@ -1,3 +1,45 @@
+# 飞控指令解析 Demo
+
+## Docker Compose 部署（推荐）
+
+仓库提供了 Open WebUI 和飞控 Flask 后端的双容器部署配置。两个服务使用 host 网络，分别监听 `8080` 和 `5000`，并共享 Open WebUI 数据卷。
+
+先创建本地配置文件并填写 OpenAI 兼容接口信息：
+
+```bash
+cp .env.example .env.local
+```
+
+至少需要配置：
+
+```dotenv
+OPENAI_API_BASE_URL=https://example.com/v1
+OPENAI_API_KEY=replace-me
+LLM_API_BASE_URL=https://example.com/v1
+LLM_API_KEY=replace-me
+LLM_MODEL=qwen-chat
+RESET_CONFIG_ON_START=False
+```
+
+启动并检查服务：
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl http://127.0.0.1:8080/health
+curl http://127.0.0.1:5000/health
+```
+
+停止服务：
+
+```bash
+docker compose down
+```
+
+`.env.local`、运行日志和 `downloads/` 中的结果文件均不会提交到 Git。
+
+## 1.7 内部迭代说明
+
 本次更新在1_6的基础上做了如下修改：
 
 1. 更新了可以通过语言描述在前端调整输出表格的功能

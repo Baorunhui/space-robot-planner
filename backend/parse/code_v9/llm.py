@@ -4,14 +4,27 @@ import ast
 import os
 
 def LLM(prompt):
-    IP = os.getenv('llm_ip', 'localhost')
-    PORT = os.getenv('llm_port', '8000')
+    # 优先使用完整的 OpenAI 兼容接口地址；保留旧的 IP/PORT 配置作为回退。
+    legacy_ip = os.getenv("llm_ip", "localhost")
+    legacy_port = os.getenv("llm_port", "8000")
+    base_url = (
+        os.getenv("LLM_API_BASE_URL")
+        or os.getenv("OPENAI_API_BASE_URL")
+        or f"http://{legacy_ip}:{legacy_port}/v1"
+    ).rstrip("/")
+    api_key = (
+        os.getenv("LLM_API_KEY")
+        or os.getenv("OPENAI_API_KEY")
+        or "EMPTY"
+    )
 
     client = OpenAI(
-        api_key="EMPTY",
-        base_url=f"http://{IP}:{PORT}/v1",
+        api_key=api_key,
+        base_url=base_url,
     )
-    model_name = client.models.list().data[0].id
+    model_name = os.getenv("LLM_MODEL")
+    if not model_name:
+        model_name = client.models.list().data[0].id
 
     chat_response = client.chat.completions.create(
         model=model_name,

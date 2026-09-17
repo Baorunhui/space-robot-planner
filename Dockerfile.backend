@@ -1,0 +1,8 @@
+FROM open-webui:ustc.1.0
+
+COPY python-docx/ /tmp/python-docx/
+RUN pip install python-docx==1.1.2 --no-index --find-links /tmp/python-docx \
+    && rm -rf /tmp/python-docx
+
+WORKDIR /backend/backend
+CMD ["python", "flask_server.py"]

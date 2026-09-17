@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify
 from flask import send_from_directory
+import os
 
 # from backend import filter_func, parse_func, atom_func, plan_func
 
@@ -10,7 +11,12 @@ from plan.plan_func import plan_func
 from modify.modify_func import modify_func
 
 app = Flask(__name__)
-app.config['DEBUG'] = True
+app.config['DEBUG'] = os.getenv('FLASK_DEBUG', 'False').lower() == 'true'
+
+
+@app.route('/health', methods=['GET'])
+def health():
+    return jsonify({'status': 'ok'})
 
 # action和tool功能的路由
 @app.route('/func/<subpath>', methods=['POST'])
@@ -57,4 +63,5 @@ def serve_file(filename):
 
 if __name__ == '__main__':
     # 运行Flask应用，监听5000端口
-    app.run(host='0.0.0.0', port=5000)
+    port = int(os.getenv('FLIGHT_BACKEND_PORT', '5000'))
+    app.run(host='0.0.0.0', port=port, debug=app.config['DEBUG'])
