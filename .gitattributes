@@ -1,0 +1,5 @@
+*.docx binary
+*.xlsx binary
+*.jpg binary
+*.png binary
+*.whl binary
