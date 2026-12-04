@@ -1,0 +1,25 @@
+{
+  "scenario": "optical_satellite",
+  "task_id": "T12-image-downlink-demo",
+  "start_at": "2026-09-20T09:00:00+08:00",
+  "initial_state": {"energy": 60, "energy_floor": 20, "data_capacity": 10},
+  "environment": {"allowed_pointing": {"az_deg": 35, "el_deg": 20}},
+  "uplink_windows": [
+    {"start": "2026-09-20T09:00:00+08:00", "end": "2026-09-20T09:03:00+08:00"}
+  ],
+  "observation_windows": [
+    {"start": "2026-09-20T09:10:00+08:00", "end": "2026-09-20T09:14:00+08:00"}
+  ],
+  "downlink_windows": [
+    {"start": "2026-09-20T09:30:00+08:00", "end": "2026-09-20T09:36:00+08:00"}
+  ],
+  "events": [
+    {"id": "e01", "type": "payload_power_on", "params": {"id": "camera"}},
+    {"id": "e02", "type": "payload_point", "params": {"az_deg": 35, "el_deg": 20}},
+    {"id": "e03", "type": "cam_expose", "params": {"exposure_s": 2}},
+    {"id": "e04", "type": "data_save", "params": {"product": "image_1"}},
+    {"id": "e05", "type": "data_downlink", "params": {"batch": "image_1"}},
+    {"id": "e06", "type": "payload_power_off", "params": {"id": "camera"}}
+  ],
+  "goal_state": {"downlinked_data": 1, "stored_data": 0, "payloads_on": []}
+}

@@ -1,0 +1,8 @@
+# The former local image open-webui:ustc.1.0 was verified file-for-file against
+# upstream 0.5.9 source (commit ab94468f).  Pin the immutable official release
+# so a clean host can reproduce the build without the local runtime snapshot.
+FROM ghcr.io/open-webui/open-webui:v0.5.9
+
+COPY openwebui/frontend/ /app/build/flight-ui/
+RUN python /app/build/flight-ui/inject_frontend.py \
+    && rm /app/build/flight-ui/inject_frontend.py

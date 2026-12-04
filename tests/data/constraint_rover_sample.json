@@ -1,0 +1,41 @@
+{
+  "scenario": "rover",
+  "task_id": "T08-sample-demo",
+  "start_at": "2026-09-20T10:00:00+08:00",
+  "initial_state": {
+    "position": [1, 1],
+    "energy": 70,
+    "energy_floor": 20,
+    "arm": "stowed",
+    "sample_capacity": 3,
+    "sample_used": 0
+  },
+  "environment": {
+    "width": 5,
+    "height": 5,
+    "blocked": [[2, 1], [2, 2]],
+    "arm_forbidden_cells": [[3, 3]],
+    "arm_sweeps": {"rock_A": [[1, 1], [1, 2]]}
+  },
+  "uplink_windows": [
+    {"start": "2026-09-20T10:00:00+08:00", "end": "2026-09-20T10:01:00+08:00"}
+  ],
+  "illumination_windows": [
+    {"start": "2026-09-20T10:00:00+08:00", "end": "2026-09-20T10:20:00+08:00"}
+  ],
+  "observation_windows": [
+    {"start": "2026-09-20T10:00:00+08:00", "end": "2026-09-20T10:20:00+08:00"}
+  ],
+  "events": [
+    {"id": "e01", "type": "rv_stop"},
+    {"id": "e02", "type": "rv_arm_deploy"},
+    {"id": "e03", "type": "payload_power_on", "params": {"id": "camera"}},
+    {"id": "e04", "type": "rv_target_lock", "params": {"target": "rock_A"}},
+    {"id": "e05", "type": "rv_arm_align", "params": {"target": "rock_A"}},
+    {"id": "e06", "type": "rv_sample", "params": {"amount": 1}},
+    {"id": "e07", "type": "rv_store_sample", "params": {"slot": "slot_1", "amount": 1}},
+    {"id": "e08", "type": "payload_power_off", "params": {"id": "camera"}},
+    {"id": "e09", "type": "rv_arm_stow"}
+  ],
+  "goal_state": {"sample_used": 1, "held_sample": 0, "arm": "stowed", "position": [1, 1]}
+}

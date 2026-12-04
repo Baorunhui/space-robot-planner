@@ -1,0 +1,8 @@
+# Phase 1: local document parsing, OCR, cleaning and chunking.
+# Embedding/reranking dependencies are intentionally deferred to Phase 2.
+docling==2.128.0
+markdownify==1.2.3
+rapidocr-onnxruntime==1.4.4
+beautifulsoup4==4.14.3
+requests==2.32.5
+tqdm==4.67.3

@@ -1,16 +1,51 @@
-# 飞控指令解析 Demo
+# 空间机器人飞控智能辅助规划系统
 
-## Docker Compose 部署（推荐）
+本项目把中文空间任务描述转成候选原子事件，结合本地 RAG 任务记忆与知识资料，再由确定性约束引擎检查时间、发报窗口、能源、算力、光照、地形、容量和运动部件状态，最后输出可解释计划及 Excel 指令表。
 
-仓库提供了 Open WebUI 和飞控 Flask 后端的双容器部署配置。两个服务使用 host 网络，分别监听 `8080` 和 `5000`，并共享 Open WebUI 数据卷。
+## 项目边界
 
-先创建本地配置文件并填写 OpenAI 兼容接口信息：
+项目根目录为：
+
+```text
+/ssd/baorunhui/Desktop/projects/deepseek/open-webui/backend
+```
+
+本机 `realpath` 显示为 `/zssd/baorunhui/Desktop/projects/deepseek/open-webui/backend`，两者是同一目录。项目自有代码、RAG 原始/切片/向量数据、Open WebUI 用户数据和本地模型权重均在该目录内，不依赖目录外的自写代码。
+
+运行时仍需要 Docker、Compose、NVIDIA GPU/驱动，以及一个 OpenAI 兼容的外部 `qwen-chat` API。基础镜像由固定版本的公共镜像构建，无需从旧机器迁移 Docker 镜像。OCR、向量化、重排和 Qdrant 均在本机运行。
+
+## 六层结构
+
+```text
+app.py                         Flask HTTP 入口
+model_layer/                   本机 BGE 模型适配器、权重和外部 Qwen 客户端
+rag/                           抓取 → 解析清洗 → 建库 → 在线检索
+constraint_engine/             各类确定性约束与统一综合调度器
+business/                      任务分解、原子事件库、导出及早期业务能力
+openwebui/                     Pipe、Tool、Action 和安装脚本
+data/
+├── RAG_data/
+│   ├── raw/                   原始 PDF/JSON
+│   ├── processed/             Markdown、documents.jsonl、chunks.jsonl
+│   ├── task_memory/           模拟历史任务案例
+│   └── vector_index/          Qdrant 向量索引
+├── openwebui_data/            用户、会话、上传文件和飞控导出文件
+└── legacy/                    早期工具仍需的样例和参考文件
+tests/                         核心回归测试
+docs/                          设计和使用文档
+```
+
+更完整的调用关系见[项目流程与模块](docs/architecture_and_workflow.md)。
+
+## 快速启动
+
+### 1. 配置外部 Qwen
 
 ```bash
 cp .env.example .env.local
 ```
 
-至少需要配置：
+在 `.env.local` 中填写：
 
 ```dotenv
 OPENAI_API_BASE_URL=https://example.com/v1
@@ -21,154 +56,109 @@ LLM_MODEL=qwen-chat
 RESET_CONFIG_ON_START=False
 ```
 
-启动并检查服务：
+`.env.local` 不进入 Git。
+
+### 2. 启动完整系统
+
+项目已经包含本机模型和建好的向量索引时：
 
 ```bash
-docker compose up -d --build
-docker compose ps
+docker compose --profile rag-search up -d --build --wait
+```
+
+检查三个常驻服务：
+
+```bash
 curl http://127.0.0.1:8080/health
 curl http://127.0.0.1:5000/health
+curl http://127.0.0.1:8765/health
 ```
 
-停止服务：
+对应服务分别是 Open WebUI、飞控业务后端和本地 RAG 检索服务。
+
+### 3. Open WebUI Pipe
+
+Open WebUI 启动后会自动创建或更新 `flight_constraint_planner` Pipe。首次使用空数据库时，先在网页创建管理员账户；启动脚本检测到账户后会自动安装。随后刷新页面，在模型选择器中选择“飞控约束规划”。
+
+需要手动检查时可以执行：
 
 ```bash
-docker compose down
+docker exec open-webui python /backend/openwebui/install_pipe.py
 ```
 
-`.env.local`、运行日志和 `downloads/` 中的结果文件均不会提交到 Git。
+### 4. 首次建库或语料更新
 
-## 1.7 内部迭代说明
+抓取并解析：
 
-本次更新在1_6的基础上做了如下修改：
-
-1. 更新了可以通过语言描述在前端调整输出表格的功能
-
-## 目录结构
-.
-├── atom_and_plan_prompt        原子事件解析和基于机械臂转移图的最短路径规划 测试样例
-│   ├── path_full.jpg
-│   └── prompt_long_time2.txt   
-├── backend                     后端服务
-│   ├── atom                    
-│   ├── filter
-│   ├── modify                  **新增，调整输出表格的后端功能**
-│   ├── flask_server.py         后端服务主程序 **已修改**
-│   ├── parse
-│   ├── plan
-│   └── utils                   **有修改**
-├── downloads                   下载文件夹（后续步骤中创建）
-├── filter_test_files           测站筛选的测试输入样例
-│   ├── 20250513073752程序格式-1.xlsx
-│   └── interactive_filter.py
-├── frontend                    open-webui前端
-│   ├── action                  action部分修改
-│   │   └── atom.py
-│   └── tool                    tool部分修改
-│       ├── filter.py
-│       ├── generate_nominal_plan.py
-│       ├── modify.py           **新增，调整输出表格的前端配置**
-│       ├── parse.py
-│       ├── plan_and_task.py    
-│       ├── plan.py             
-│       └── task.py             
-├── parse_test_files            指令解析的测试输入样例
-│   ├── 程序格式-1.docx
-│   ├── 程序格式-2.docx
-│   ├── 程序格式-3.docx
-│   ├── 程序格式-4.docx
-│   ├── 程序格式-5.docx
-│   └── 程序格式-6.docx
-├── python-docx                 安装环境中需要的包
-│   ├── lxml-5.4.0-cp312-cp312-manylinux_2_28_x86_64.whl
-│   ├── python_docx-1.1.2-py3-none-any.whl
-│   └── typing_extensions-4.13.2-py3-none-any.whl
-└── README.md
-
-
-## 配置更新
-
-由于对后端 backend 实现有更改，建议重新启动一个新的 docker 容器
+```bash
+./rag/run_full_pipeline.sh
 ```
-docker stop open-webui
-docker rm open-webui
-docker run -d --network host -e OPENAI_API_BASE_URL=http://127.0.0.1:8000/v1 -e OPENAI_API_KEY=None  -e ENABLE_OLLAMA_API=False  -v open-webui:/app/backend/data -v /path/to/backend_1_7:/backend --name open-webui --restart always open-webui:ustc.1.0
+
+增量向量化主语料和任务记忆：
+
+```bash
+./rag/indexing/run.sh
 ```
-先停止并删除旧容器
-再将本文件夹/path/to/backend_1_7挂载到容器/backend上，此处OPENAI_API_BASE_URL的端口8000和vllm启动的大模型服务端口一致
 
-*上述命令中 /path/to/backend_1_7 按照实际路径填写*
+明确需要清空并重建 `flight_knowledge` collection 时才使用：
 
-### 安装环境
-目前后端服务是借用open-webui原本的docker环境实现的，在把指令解析功能集成进后端的时候，这个环境还缺少一个包，需要手动安装一下
-目录backend_1_7/python-docx中有安装需要的whl包，在上一步挂载中backend_1_7被挂载到了docker容器中
+```bash
+./rag/indexing/run.sh --recreate
 ```
-docker exec -it open-webui /bin/bash
+
+## 使用
+
+打开 `http://服务器地址:8080`，选择“飞控约束规划”，例如输入：
+
+```text
+月球车在 rock_A 采集一份样品放入 slot_1；完成后关闭载荷并收拢机械臂。
 ```
-进入docker
+
+回答会显示处理链、Open WebUI 原生 RAG 来源、逐项规则校核和原子事件计划，并提供实际指令 Excel 下载链接。
+
+登录后，网页右侧还有系统管理侧栏，可查看服务状态、知识库规模与来源、约束配置、原子事件/实际指令配置和最近的指令文件。知识库页面只读；管理员可以修改约束和指令配置，保存结果会用于后续任务。详见[网页管理侧栏](docs/web_management_console.md)。
+
+## 数据持久化
+
+Compose 使用项目内 bind mount，而不是 Docker 命名卷：
+
+| 容器 | 宿主机目录 | 容器目录 |
+|---|---|---|
+| `open-webui`、`flight-backend` | `data/openwebui_data/` | `/app/backend/data` |
+| `rag-search` | `data/RAG_data/vector_index/` | `/qdrant/storage` |
+| `rag-search` | `model_layer/weights/` | `/models`，只读 |
+
+因此重新创建容器不会丢数据。正式迁移时，核心代码通过 Git 获取，RAG 资料和索引通过 GitHub Release 数据包恢复，本地模型在目标机重新下载；Open WebUI 的账户、会话、缓存和历史导出可以不迁移。`docker compose down` 只停止并删除容器；真正删除上述宿主机目录才会删除数据。详细说明见[GitHub 迁移与全新部署](docs/deployment_and_migration.md)和[知识库与数据管理](docs/rag_knowledge_base.md)。
+
+## 常用命令
+
+```bash
+docker compose --profile rag-search ps
+docker compose logs -f flight-backend open-webui
+docker compose --profile rag-search logs -f rag-search
+
+docker compose restart flight-backend open-webui
+docker compose --profile rag-search restart rag-search
+
+docker compose --profile rag-search down
 ```
-pip install python-docx==1.1.2 --no-index --find-links /backend/python-docx
+
+## 测试
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest \
+  tests.test_constraint_engine \
+  tests.test_mission_constraints \
+  tests.test_task_assistant
 ```
-安装包即可
 
-### 配置下载文件夹
-还是在docker容器中
-```
-cd /backend
-mkdir downloads
-```
-新建下载文件夹，由于/backend是和docker外部文件夹有挂载关系，所以downloads文件夹也可以在外部访问
-如果需要删除downloads文件夹或其中内容，由于权限关系，应在docker容器中操作
+## 文档索引
 
-### 启动后端服务主程序
-```
-cd /backend/backend
-python flask_server.py
-```
-这个程序会将前端的不同POST请求分别用对应的后端模块处理，并把结果返回给前端
-
-## 配置前端
-访问前端网页，按照之前的方法添加action和tool：
-添加一个原有的action，复制atom.py的内容，需要注意要在管理员面板的模型设置中允许该action
-添加四个原有的tool，复制generate_nominal_plan.py, filter.py, parse.py, plan_and_task.py 的内容，需要注意在每次对话前点击+号添加对话时可使用的tool
-
-**添加一个本次更新新增的tool**，复制modify.py 的内容，需要注意在每次对话前点击+号添加对话时可使用的tool
-
-## 大模型辅助修改输出表格
-
-在上一轮对话中，大模型已经输出了一个表格，形如：
-
-| time | instr_func | instr_code | explain |
-| ------ | ------ | ------ | ------ |
-| 2025-03-06T10:30:00 | init_visual_servo_state(('2025-03-06T10:30:00',),{}) | ivss | 原子事件开始 |
-| 2025-03-06T10:30:02 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:02'),{}) | mtcpvs_1 | 原子事件开始 |
-| 2025-03-06T10:30:14 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:02'),{}) | mtcpvs_2 |  |
-| 2025-03-06T10:30:26 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:02'),{}) | mtcpvs_3 |  |
-| 2025-03-06T10:30:38 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:02'),{}) | mtcpvs_4 |  |
-| 2025-03-06T10:30:50 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:02'),{}) | mtcpvs_5 |  |
-| 2025-03-06T10:31:02 | capture(('end1', 'HB', '2025-03-06T10:31:02'),{}) | cp_1 | 原子事件开始 |
-| 2025-03-06T10:31:04 | capture(('end1', 'HB', '2025-03-06T10:31:02'),{}) | cp_2 |  |
-| 2025-03-06T10:31:07 | capture(('end1', 'HB', '2025-03-06T10:31:02'),{}) | cp_3 |  |
-| 2025-03-06T10:31:09 | capture(('end1', 'HB', '2025-03-06T10:31:02'),{}) | cp_4 |  |
-
-对这个表格的小修小补可以直接在输出结果界面编辑。
-
-如果对表格整体不满意，如需要将
-| 2025-03-06T10:30:26 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:02'),{}) | mtcpvs_3 |  |
-这一行（包含其自身）之后的行的编排时间统一向后移动10秒，可以开始新一轮对话，输入：“把 2025-03-06T10:30:26 这行之后的向后移动10秒” 之类的自然语言指令。
-
-可以得到修改结果：
-
-
-| time | instr_func | instr_code | explain |
-| ------ | ------ | ------ | ------ |
-| 2025-03-06T10:30:00 | init_visual_servo_state(('2025-03-06T10:30:00',),{}) | ivss | 原子事件开始 |
-| 2025-03-06T10:30:02 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:02'),{}) | mtcpvs_1 | 原子事件开始 |
-| 2025-03-06T10:30:14 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:02'),{}) | mtcpvs_2 |  |
-| 2025-03-06T10:30:36 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:12'),{}) | mtcpvs_3 |  |
-| 2025-03-06T10:30:48 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:12'),{}) | mtcpvs_4 |  |
-| 2025-03-06T10:31:00 | move_to_capture_pose_visual_servo(('HB', '2025-03-06T10:30:12'),{}) | mtcpvs_5 |  |
-| 2025-03-06T10:31:12 | capture(('end1', 'HB', '2025-03-06T10:31:12'),{}) | cp_1 | 原子事件开始 |
-| 2025-03-06T10:31:14 | capture(('end1', 'HB', '2025-03-06T10:31:12'),{}) | cp_2 |  |
-| 2025-03-06T10:31:17 | capture(('end1', 'HB', '2025-03-06T10:31:12'),{}) | cp_3 |  |
-| 2025-03-06T10:31:19 | capture(('end1', 'HB', '2025-03-06T10:31:12'),{}) | cp_4 |  |
+- [项目流程、模块、数据流与信任边界](docs/architecture_and_workflow.md)
+- [GitHub 迁移、RAG Release 数据包与全新部署](docs/deployment_and_migration.md)
+- [知识库、生产语料、向量索引与重建方法](docs/rag_knowledge_base.md)
+- [约束引擎规则、接口与场景](docs/constraint_engine.md)
+- [Open WebUI 对话入口与展示说明](docs/openwebui_constraint_demo.md)
+- [网页管理侧栏、配置权限与截图](docs/web_management_console.md)
+- [任务—原子事件—指令目录](docs/task_event_command_catalog.md)
+- [模拟任务历史原始文本](docs/synthetic_task_history.md)

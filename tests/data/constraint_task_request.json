@@ -1,0 +1,25 @@
+{
+  "task": "月球车当前在 (1,1)，只需要停车，不要移动、采样或开启载荷。",
+  "context": {
+    "scenario": "rover",
+    "task_id": "natural-language-stop-demo",
+    "start_at": "2026-09-20T10:00:00+08:00",
+    "initial_state": {
+      "position": [1, 1],
+      "drive": "moving",
+      "arm": "stowed",
+      "energy": 70,
+      "energy_floor": 20
+    },
+    "environment": {
+      "width": 3,
+      "height": 3,
+      "blocked": [],
+      "arm_forbidden_cells": []
+    },
+    "uplink_windows": [
+      {"start": "2026-09-20T10:00:00+08:00", "end": "2026-09-20T10:02:00+08:00"}
+    ],
+    "goal_state": {"drive": "stopped", "position": [1, 1]}
+  }
+}

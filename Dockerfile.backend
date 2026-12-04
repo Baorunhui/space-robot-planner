@@ -1,8 +1,8 @@
-FROM open-webui:ustc.1.0
+FROM ghcr.io/open-webui/open-webui:v0.5.9
 
-COPY python-docx/ /tmp/python-docx/
+COPY vendor/python-docx/ /tmp/python-docx/
 RUN pip install python-docx==1.1.2 --no-index --find-links /tmp/python-docx \
     && rm -rf /tmp/python-docx
 
-WORKDIR /backend/backend
-CMD ["python", "flask_server.py"]
+WORKDIR /backend
+CMD ["python", "app.py"]

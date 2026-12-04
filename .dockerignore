@@ -4,5 +4,12 @@
 !.env.example
 **/__pycache__
 *.py[cod]
+.venv
+data/RAG_data
+data/openwebui_data
+model_layer/weights
 build
-downloads
+backups
+acceptance/results
+release_assets
+docs/deliverables

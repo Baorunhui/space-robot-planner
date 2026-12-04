@@ -2,8 +2,12 @@ name: flight-command-demo
 
 services:
   open-webui:
-    image: open-webui:ustc.1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.openwebui
+    image: flight-open-webui:v1.1.0
     container_name: open-webui
+    command: ["bash", "/backend/openwebui/start_with_pipe.sh"]
     network_mode: host
     restart: unless-stopped
     env_file:
@@ -12,8 +16,11 @@ services:
       PORT: "8080"
       ENABLE_OPENAI_API: "True"
       ENABLE_OLLAMA_API: "False"
+      RAG_EMBEDDING_MODEL_AUTO_UPDATE: "False"
+      RAG_RERANKING_MODEL_AUTO_UPDATE: "False"
+      PYTHONDONTWRITEBYTECODE: "1"
     volumes:
-      - open-webui-data:/app/backend/data
+      - ./data/openwebui_data:/app/backend/data
       - .:/backend
     depends_on:
       flight-backend:
@@ -38,9 +45,11 @@ services:
     environment:
       FLASK_DEBUG: "False"
       FLIGHT_BACKEND_PORT: "5000"
+      FLIGHT_EXPORT_DIR: /app/backend/data/flight_exports
+      PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - .:/backend
-      - open-webui-data:/app/backend/data
+      - ./data/openwebui_data:/app/backend/data
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/health"]
       interval: 10s
@@ -48,7 +57,113 @@ services:
       retries: 12
       start_period: 10s
 
-volumes:
-  open-webui-data:
-    external: true
-    name: open-webui
+  # One-shot local document production job. It is excluded from the normal
+  # application startup and runs only with: docker compose --profile rag run --rm rag-pipeline
+  rag-pipeline:
+    profiles: ["rag"]
+    build:
+      context: .
+      dockerfile: Dockerfile.rag-pipeline
+    image: flight-rag-pipeline:v1
+    gpus: all
+    network_mode: host
+    environment:
+      CUDA_VISIBLE_DEVICES: "${RAG_CUDA_VISIBLE_DEVICES:-0}"
+      HTTP_PROXY: "${HTTP_PROXY:-}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,::1}"
+      HF_HUB_DISABLE_XET: "1"
+      HF_HUB_DOWNLOAD_TIMEOUT: "120"
+      HF_HUB_ETAG_TIMEOUT: "120"
+      PYTHONDONTWRITEBYTECODE: "1"
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - ./model_layer/weights:/models
+    command: ["python", "rag/processing/run.py"]
+
+  # One resident RAG container: Qdrant and the API/models share a lifecycle.
+  rag-search:
+    profiles: ["rag-search", "rag-index"]
+    build:
+      context: .
+      dockerfile: Dockerfile.rag-search
+    image: flight-rag-search:v1
+    restart: unless-stopped
+    gpus: all
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      QDRANT_URL: http://127.0.0.1:6333
+      QDRANT__SERVICE__HOST: "0.0.0.0"
+      QDRANT__SERVICE__MAX_WORKERS: "8"
+      QDRANT__TELEMETRY_DISABLED: "true"
+      RAG_CUDA_VISIBLE_DEVICES: "${RAG_CUDA_VISIBLE_DEVICES:-0}"
+      CUDA_VISIBLE_DEVICES: "${RAG_CUDA_VISIBLE_DEVICES:-0}"
+      RAG_DEVICE: "${RAG_DEVICE:-auto}"
+      RAG_RERANK_DEVICE: "${RAG_RERANK_DEVICE:-auto}"
+      RAG_EMBED_MAX_TOKENS: "${RAG_EMBED_MAX_TOKENS:-1024}"
+      RAG_RERANK_MAX_TOKENS: "${RAG_RERANK_MAX_TOKENS:-512}"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./model_layer/weights:/models:ro
+      - ./data/RAG_data/vector_index:/qdrant/storage
+    ulimits:
+      nofile:
+        soft: 10000
+        hard: 10000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/live', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  rag-indexer:
+    profiles: ["rag-index"]
+    build:
+      context: .
+      dockerfile: Dockerfile.rag-search
+    image: flight-rag-search:v1
+    gpus: all
+    environment:
+      QDRANT_URL: http://rag-search:6333
+      CUDA_VISIBLE_DEVICES: "${RAG_CUDA_VISIBLE_DEVICES:-0}"
+      RAG_DEVICE: "${RAG_DEVICE:-auto}"
+      RAG_EMBED_MAX_TOKENS: "${RAG_EMBED_MAX_TOKENS:-1024}"
+      HF_HUB_DISABLE_XET: "1"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      NO_PROXY: "rag-search,localhost,127.0.0.1,::1"
+      no_proxy: "rag-search,localhost,127.0.0.1,::1"
+    volumes:
+      - .:/workspace:ro
+      - ./model_layer/weights:/models:ro
+    depends_on:
+      rag-search:
+        condition: service_healthy
+    command: ["python", "rag/indexing/build.py"]
+
+  # One-shot model downloader.  It reuses the slim online retrieval image and
+  # writes only to the project model directory; Docling/OCR is not required.
+  rag-model-download:
+    profiles: ["rag-models"]
+    build:
+      context: .
+      dockerfile: Dockerfile.rag-search
+    image: flight-rag-search:v1
+    network_mode: host
+    environment:
+      HTTP_PROXY: "${HTTP_PROXY:-}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,::1}"
+      HF_HUB_DISABLE_XET: "1"
+      HF_HUB_DOWNLOAD_TIMEOUT: "120"
+      HF_HUB_ETAG_TIMEOUT: "120"
+      RAG_MODEL_ROOT: /models/rag
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./model_layer/weights:/models
+    command: ["python", "model_layer/download.py"]

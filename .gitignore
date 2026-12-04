@@ -3,8 +3,21 @@
 .venv/
 venv/
 
-downloads/*
-!downloads/.gitkeep
+# Runtime and generated data live inside the project but are not committed.
+data/RAG_data/
+data/openwebui_data/
+model_layer/weights/
+
+# Generated acceptance outputs and distributable archives are release artifacts,
+# not source code.  The test programs and fixed cases remain tracked.
+acceptance/results/
+release_assets/
+
+# Final office documents are distributed separately from the core repository.
+docs/deliverables/
+
+backups/
+
 **/log.txt
 **/modified_file.xlsx
 *.log

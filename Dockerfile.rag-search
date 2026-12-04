@@ -1,0 +1,33 @@
+FROM ghcr.io/qdrant/qdrant/qdrant:v1.19.1 AS qdrant
+
+# Keep the online retrieval image reproducible on a clean host.  It contains
+# only the resident model/API dependencies; Docling and OCR remain in the
+# one-shot rag-pipeline image.
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    HF_HOME=/models/huggingface \
+    PIP_INDEX_URL=https://mirrors.bfsu.edu.cn/pypi/web/simple \
+    PIP_DEFAULT_TIMEOUT=120
+
+WORKDIR /workspace
+
+COPY requirements-rag-search.lock.txt /tmp/requirements-rag-search.lock.txt
+RUN pip install --no-cache-dir --retries 10 \
+        -r /tmp/requirements-rag-search.lock.txt
+
+COPY requirements-model-download.txt /tmp/requirements-model-download.txt
+RUN pip install --no-cache-dir --retries 10 \
+        -r /tmp/requirements-model-download.txt
+
+COPY --from=qdrant /lib/x86_64-linux-gnu/libunwind*.so* /usr/lib/x86_64-linux-gnu/
+COPY --from=qdrant /qdrant/qdrant /qdrant/qdrant
+COPY --from=qdrant /qdrant/config /qdrant/config
+
+COPY rag/ /workspace/rag/
+COPY model_layer/ /workspace/model_layer/
+
+ENV HF_HUB_DISABLE_XET=1 \
+    TOKENIZERS_PARALLELISM=false
+
+CMD ["bash", "/workspace/rag/retrieval/start.sh"]
