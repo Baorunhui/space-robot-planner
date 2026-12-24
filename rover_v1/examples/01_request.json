@@ -1,0 +1,72 @@
+{
+  "version": "1.0",
+  "task_id": "T01",
+  "task": "打开双目相机，沿车头前进两米，限速每秒0.2米，停稳后展臂，保存一对双目图像，收臂并关闭相机。",
+  "state": {
+    "scene_id": "scene01",
+    "map_version": "M01-v1",
+    "revision": 12,
+    "sim_s": 0,
+    "pose_mm": [
+      10000,
+      5000
+    ],
+    "heading_deg": 0,
+    "speed_mm_s": 0,
+    "arm": "stowed",
+    "joints_rad": [
+      -1.57,
+      -0.4,
+      -1.1,
+      -1.57,
+      -1.57
+    ],
+    "energy_wh": 30,
+    "capacity_wh": 40,
+    "floor_wh": 20,
+    "power": {
+      "stereo": "OFF",
+      "heater": "OFF"
+    },
+    "sunlit": true,
+    "held_sample": null,
+    "bin_free": 1,
+    "free_mb": 100,
+    "fresh": true
+  },
+  "scene": {
+    "frame": "M01",
+    "bounds_mm": [
+      0,
+      0,
+      20000,
+      10000
+    ],
+    "blocked_rects_mm": [],
+    "T_world_map": {
+      "x_m": 0,
+      "y_m": 0,
+      "yaw_rad": 0
+    },
+    "body_radius_mm": 1600,
+    "margin_mm": 100,
+    "base_w": 30,
+    "drive_extra_w": 60,
+    "arm_extra_w": 40,
+    "stereo_w": 12,
+    "heater_w": 24,
+    "charge_w": 0,
+    "max_w": 150,
+    "spin_in_place": false,
+    "capability": "offline_example",
+    "uplink_utc": [
+      "2027-01-05T10:00:00",
+      "2027-01-05T10:00:29"
+    ],
+    "execution_utc": [
+      "2027-01-05T10:00:30",
+      "2027-01-05T10:02:00"
+    ],
+    "propagation_s": 1
+  }
+}

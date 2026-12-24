@@ -1,0 +1,52 @@
+{
+  "version": "1.0",
+  "task_id": "T01",
+  "plan_id": "P01-v1",
+  "scene_id": "scene01",
+  "map_version": "M01-v1",
+  "revision": 12,
+  "fixture": true,
+  "run_id": "R01",
+  "status": "running",
+  "event_id": "E02",
+  "command_id": "C06",
+  "stamp_utc": "2027-01-05T10:00:40",
+  "state": {
+    "scene_id": "scene01",
+    "map_version": "M01-v1",
+    "revision": 12,
+    "sim_s": 10,
+    "pose_mm": [
+      10800,
+      5000
+    ],
+    "heading_deg": 0,
+    "speed_mm_s": 200,
+    "arm": "stowed",
+    "joints_rad": [
+      -1.57,
+      -0.4,
+      -1.1,
+      -1.57,
+      -1.57
+    ],
+    "energy_wh": 29.82,
+    "capacity_wh": 40,
+    "floor_wh": 20,
+    "power": {
+      "stereo": "ON",
+      "heater": "OFF"
+    },
+    "sunlit": true,
+    "held_sample": null,
+    "bin_free": 1,
+    "free_mb": 100,
+    "fresh": true
+  },
+  "feedback": {
+    "distance_mm": 800,
+    "target_mm": 2000,
+    "source": "fixture"
+  },
+  "reason": null
+}

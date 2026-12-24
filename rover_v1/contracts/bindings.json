@@ -1,0 +1,320 @@
+{
+  "DRV_ROUTE_LOAD": {
+    "handler": "drive",
+    "required": [
+      "route_id",
+      "map_version",
+      "start_mm",
+      "segments",
+      "finish"
+    ],
+    "meaning": "装载可执行路线",
+    "receipt": "已装载的版本和总长度"
+  },
+  "DRV_LIMIT_SET": {
+    "handler": "drive",
+    "required": [
+      "route_id",
+      "max_speed_mm_s",
+      "accel_mm_s2",
+      "decel_mm_s2",
+      "max_error_mm",
+      "timeout_s"
+    ],
+    "meaning": "绑定运动限制",
+    "receipt": "生效的限制值"
+  },
+  "DRV_PREPARE": {
+    "handler": "drive",
+    "required": [
+      "route_id",
+      "scene_id",
+      "start_tol_mm"
+    ],
+    "meaning": "申请本次运动控制权",
+    "receipt": "就绪或拒绝原因"
+  },
+  "DRV_START": {
+    "handler": "drive",
+    "required": [
+      "route_id",
+      "motion_id"
+    ],
+    "meaning": "启动跟踪",
+    "receipt": "已启动，周期回读位姿"
+  },
+  "DRV_VERIFY": {
+    "handler": "drive",
+    "required": [
+      "motion_id",
+      "goal_mm",
+      "pos_tol_mm",
+      "speed_tol_mm_s",
+      "stable_ms"
+    ],
+    "meaning": "确认到点并停稳",
+    "receipt": "位姿误差、速度和结果"
+  },
+  "DRV_END": {
+    "handler": "drive",
+    "required": [
+      "motion_id"
+    ],
+    "meaning": "解除本次运动占用",
+    "receipt": "旧目标已清、控制权已释放"
+  },
+  "DRV_ABORT": {
+    "handler": "drive",
+    "required": [
+      "motion_id"
+    ],
+    "meaning": "撤销原运动发送权",
+    "receipt": "旧控制循环已失效"
+  },
+  "DRV_STOP": {
+    "handler": "drive",
+    "required": [
+      "motion_id",
+      "decel_mm_s2",
+      "timeout_s"
+    ],
+    "meaning": "受控停车",
+    "receipt": "开始停车"
+  },
+  "DRV_STOP_VERIFY": {
+    "handler": "drive",
+    "required": [
+      "motion_id",
+      "speed_tol_mm_s",
+      "stable_ms"
+    ],
+    "meaning": "确认停止",
+    "receipt": "实际速度和停车结果"
+  },
+  "DRV_HOLD_SET": {
+    "handler": "drive",
+    "required": [
+      "hold_id",
+      "duration_s",
+      "max_drift_mm"
+    ],
+    "meaning": "启动驻留监测",
+    "receipt": "开始时刻"
+  },
+  "DRV_HOLD_VERIFY": {
+    "handler": "drive",
+    "required": [
+      "hold_id",
+      "max_drift_mm"
+    ],
+    "meaning": "结束并核实驻留",
+    "receipt": "最大漂移、持续时间、结果"
+  },
+  "ARM_GOAL_LOAD": {
+    "handler": "arm",
+    "required": [
+      "goal_id",
+      "target"
+    ],
+    "meaning": "装载目标",
+    "receipt": "有效目标与版本"
+  },
+  "ARM_LIMIT_SET": {
+    "handler": "arm",
+    "required": [
+      "goal_id",
+      "limits_id",
+      "joint_tol_rad"
+    ],
+    "meaning": "绑定运动限制",
+    "receipt": "设备接受的限制"
+  },
+  "ARM_PREPARE": {
+    "handler": "arm",
+    "required": [
+      "goal_id",
+      "scene_id"
+    ],
+    "meaning": "申请作业许可",
+    "receipt": "许可或拒绝原因"
+  },
+  "ARM_EXEC": {
+    "handler": "arm",
+    "required": [
+      "goal_id",
+      "motion_id"
+    ],
+    "meaning": "提交整组目标",
+    "receipt": "执行已启动"
+  },
+  "ARM_VERIFY": {
+    "handler": "arm",
+    "required": [
+      "motion_id",
+      "joint_tol_rad",
+      "stable_ms",
+      "timeout_s"
+    ],
+    "meaning": "确认构型",
+    "receipt": "目标、实际角与最大误差"
+  },
+  "ARM_END": {
+    "handler": "arm",
+    "required": [
+      "motion_id",
+      "hold"
+    ],
+    "meaning": "结束本次占用",
+    "receipt": "当前构型已记录，互锁仍有效"
+  },
+  "TOOL_PREPARE": {
+    "handler": "arm",
+    "required": [
+      "target_id",
+      "tool_id"
+    ],
+    "meaning": "确认工具与目标",
+    "receipt": "作业许可"
+  },
+  "TOOL_RUN": {
+    "handler": "arm",
+    "required": [
+      "tool_id",
+      "amount",
+      "timeout_s"
+    ],
+    "meaning": "执行采集",
+    "receipt": "采集状态"
+  },
+  "TOOL_VERIFY": {
+    "handler": "arm",
+    "required": [
+      "sample_id",
+      "amount"
+    ],
+    "meaning": "确认采集",
+    "receipt": "持样量及证据来源"
+  },
+  "TOOL_SAFE": {
+    "handler": "arm",
+    "required": [
+      "tool_id"
+    ],
+    "meaning": "停止工具并恢复",
+    "receipt": "工具静止或未知"
+  },
+  "BIN_SELECT": {
+    "handler": "arm",
+    "required": [
+      "bin_id",
+      "amount"
+    ],
+    "meaning": "预约仓位",
+    "receipt": "预约编号"
+  },
+  "TOOL_RELEASE": {
+    "handler": "arm",
+    "required": [
+      "sample_id",
+      "bin_id"
+    ],
+    "meaning": "释放样品",
+    "receipt": "释放回报"
+  },
+  "BIN_VERIFY": {
+    "handler": "arm",
+    "required": [
+      "bin_id",
+      "sample_id",
+      "amount"
+    ],
+    "meaning": "核实入仓",
+    "receipt": "末端与仓内状态一致，库存仅更新一次"
+  },
+  "PWR_SWITCH": {
+    "handler": "power",
+    "required": [
+      "device",
+      "state"
+    ],
+    "meaning": "设置目标供电状态",
+    "receipt": "已受理或拒绝"
+  },
+  "PWR_VERIFY": {
+    "handler": "power",
+    "required": [
+      "device",
+      "state",
+      "timeout_s"
+    ],
+    "meaning": "核实供电",
+    "receipt": "状态、时间戳、来源"
+  },
+  "DEV_PARAM_LOAD": {
+    "handler": "power",
+    "required": [
+      "device",
+      "config_id",
+      "settings"
+    ],
+    "meaning": "装载参数",
+    "receipt": "待使用版本"
+  },
+  "DEV_APPLY": {
+    "handler": "power",
+    "required": [
+      "device",
+      "config_id"
+    ],
+    "meaning": "应用配置",
+    "receipt": "生效状态"
+  },
+  "DEV_READBACK": {
+    "handler": "power",
+    "required": [
+      "device",
+      "config_id"
+    ],
+    "meaning": "核对有效配置",
+    "receipt": "参数实值或模型值"
+  },
+  "OBS_SETUP": {
+    "handler": "camera",
+    "required": [
+      "device",
+      "obs_id",
+      "mode",
+      "count"
+    ],
+    "meaning": "准备观测",
+    "receipt": "分配观测编号"
+  },
+  "OBS_TRIGGER": {
+    "handler": "camera",
+    "required": [
+      "obs_id",
+      "interval_s"
+    ],
+    "meaning": "开始采集",
+    "receipt": "触发时间"
+  },
+  "OBS_SAVE": {
+    "handler": "camera",
+    "required": [
+      "obs_id",
+      "storage_id"
+    ],
+    "meaning": "写入结果",
+    "receipt": "文件编号与字节数"
+  },
+  "OBS_VERIFY": {
+    "handler": "camera",
+    "required": [
+      "obs_id",
+      "count",
+      "max_skew_ms"
+    ],
+    "meaning": "核实数据",
+    "receipt": "有效帧数及文件清单"
+  }
+}

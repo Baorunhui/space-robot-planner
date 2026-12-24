@@ -1,0 +1,270 @@
+{
+  "version": "1.0",
+  "task_id": "T01",
+  "plan_id": "P01-v1",
+  "scene_id": "scene01",
+  "map_version": "M01-v1",
+  "revision": 12,
+  "fixture": true,
+  "status": "feasible",
+  "events": [
+    {
+      "id": "E01",
+      "type": "POWER_SET",
+      "params": {
+        "device": "stereo",
+        "state": "ON"
+      },
+      "device_args": {
+        "device": "stereo",
+        "state": "ON",
+        "timeout_s": 5
+      },
+      "start_utc": "2027-01-05T10:00:30",
+      "end_utc": "2027-01-05T10:00:32",
+      "energy_cost_wh": 0.023333,
+      "energy_after_wh": 29.976667,
+      "checks": [
+        "time",
+        "energy",
+        "motion",
+        "capacity",
+        "terrain",
+        "light",
+        "compute"
+      ],
+      "expected": "stereo_on",
+      "command_offsets_s": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "E02",
+      "type": "FOLLOW_ROUTE",
+      "params": {
+        "frame": "body_at_start",
+        "segments": [
+          {
+            "type": "line",
+            "distance_mm": 2000
+          }
+        ],
+        "max_speed_mm_s": 200,
+        "finish": "stop"
+      },
+      "device_args": {
+        "route_id": "P02",
+        "map_version": "M01-v1",
+        "start_mm": [
+          10000,
+          5000
+        ],
+        "segments": [
+          {
+            "type": "line",
+            "end_mm": [
+              12000,
+              5000
+            ],
+            "end_speed_mm_s": 0
+          }
+        ],
+        "finish": "stop",
+        "max_speed_mm_s": 200,
+        "accel_mm_s2": 100,
+        "decel_mm_s2": 100,
+        "max_error_mm": 100,
+        "timeout_s": 30,
+        "scene_id": "scene01",
+        "start_tol_mm": 50,
+        "motion_id": "M02",
+        "goal_mm": [
+          12000,
+          5000
+        ],
+        "pos_tol_mm": 50,
+        "speed_tol_mm_s": 10,
+        "stable_ms": 500
+      },
+      "start_utc": "2027-01-05T10:00:32",
+      "end_utc": "2027-01-05T10:00:50",
+      "energy_cost_wh": 0.41,
+      "energy_after_wh": 29.566667,
+      "checks": [
+        "time",
+        "energy",
+        "motion",
+        "capacity",
+        "terrain",
+        "light",
+        "compute"
+      ],
+      "expected": "arrived_stopped",
+      "command_offsets_s": [
+        0,
+        1,
+        2,
+        3,
+        16,
+        17
+      ]
+    },
+    {
+      "id": "E03",
+      "type": "ARM_MOVE",
+      "params": {
+        "preset": "deployed"
+      },
+      "device_args": {
+        "goal_id": "G03",
+        "target": {
+          "preset": "deployed"
+        },
+        "limits_id": "arm_default",
+        "joint_tol_rad": 0.05,
+        "scene_id": "scene01",
+        "motion_id": "M03",
+        "stable_ms": 500,
+        "timeout_s": 20,
+        "hold": true
+      },
+      "start_utc": "2027-01-05T10:00:50",
+      "end_utc": "2027-01-05T10:01:05",
+      "energy_cost_wh": 0.286111,
+      "energy_after_wh": 29.280556,
+      "checks": [
+        "time",
+        "energy",
+        "motion",
+        "capacity",
+        "terrain",
+        "light",
+        "compute"
+      ],
+      "expected": "deployed",
+      "command_offsets_s": [
+        0,
+        1,
+        2,
+        3,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "E04",
+      "type": "ACQUIRE",
+      "params": {
+        "device": "stereo",
+        "mode": "stereo_pair",
+        "count": 1
+      },
+      "device_args": {
+        "device": "stereo",
+        "obs_id": "O04",
+        "mode": "stereo_pair",
+        "count": 1,
+        "interval_s": 0,
+        "storage_id": "mission",
+        "max_skew_ms": 10
+      },
+      "start_utc": "2027-01-05T10:01:05",
+      "end_utc": "2027-01-05T10:01:09",
+      "energy_cost_wh": 0.046667,
+      "energy_after_wh": 29.233889,
+      "checks": [
+        "time",
+        "energy",
+        "motion",
+        "capacity",
+        "terrain",
+        "light",
+        "compute"
+      ],
+      "expected": "pair_saved",
+      "command_offsets_s": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "E05",
+      "type": "ARM_MOVE",
+      "params": {
+        "preset": "stowed"
+      },
+      "device_args": {
+        "goal_id": "G05",
+        "target": {
+          "preset": "stowed"
+        },
+        "limits_id": "arm_default",
+        "joint_tol_rad": 0.05,
+        "scene_id": "scene01",
+        "motion_id": "M05",
+        "stable_ms": 500,
+        "timeout_s": 20,
+        "hold": true
+      },
+      "start_utc": "2027-01-05T10:01:09",
+      "end_utc": "2027-01-05T10:01:24",
+      "energy_cost_wh": 0.286111,
+      "energy_after_wh": 28.947778,
+      "checks": [
+        "time",
+        "energy",
+        "motion",
+        "capacity",
+        "terrain",
+        "light",
+        "compute"
+      ],
+      "expected": "stowed",
+      "command_offsets_s": [
+        0,
+        1,
+        2,
+        3,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "E06",
+      "type": "POWER_SET",
+      "params": {
+        "device": "stereo",
+        "state": "OFF"
+      },
+      "device_args": {
+        "device": "stereo",
+        "state": "OFF",
+        "timeout_s": 5
+      },
+      "start_utc": "2027-01-05T10:01:24",
+      "end_utc": "2027-01-05T10:01:26",
+      "energy_cost_wh": 0.016667,
+      "energy_after_wh": 28.931111,
+      "checks": [
+        "time",
+        "energy",
+        "motion",
+        "capacity",
+        "terrain",
+        "light",
+        "compute"
+      ],
+      "expected": "stereo_off",
+      "command_offsets_s": [
+        0,
+        1
+      ]
+    }
+  ],
+  "issues": [],
+  "adjustments": [],
+  "energy_after_wh": 28.931111
+}

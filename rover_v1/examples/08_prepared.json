@@ -1,0 +1,163 @@
+{
+  "E01": {
+    "ok": true,
+    "device_args": {
+      "device": "stereo",
+      "state": "ON",
+      "timeout_s": 5
+    },
+    "duration_s": 2,
+    "active_s": 0,
+    "extra_w": 0,
+    "delta": {
+      "power": {
+        "stereo": "ON"
+      }
+    },
+    "issues": []
+  },
+  "E02": {
+    "ok": true,
+    "device_args": {
+      "route_id": "P02",
+      "map_version": "M01-v1",
+      "start_mm": [
+        10000,
+        5000
+      ],
+      "segments": [
+        {
+          "type": "line",
+          "end_mm": [
+            12000,
+            5000
+          ],
+          "end_speed_mm_s": 0
+        }
+      ],
+      "finish": "stop",
+      "max_speed_mm_s": 200,
+      "accel_mm_s2": 100,
+      "decel_mm_s2": 100,
+      "max_error_mm": 100,
+      "timeout_s": 30,
+      "scene_id": "scene01",
+      "start_tol_mm": 50,
+      "motion_id": "M02",
+      "goal_mm": [
+        12000,
+        5000
+      ],
+      "pos_tol_mm": 50,
+      "speed_tol_mm_s": 10,
+      "stable_ms": 500
+    },
+    "duration_s": 18,
+    "active_s": 12,
+    "extra_w": 60,
+    "delta": {
+      "pose_mm": [
+        12000,
+        5000
+      ],
+      "speed_mm_s": 0
+    },
+    "issues": []
+  },
+  "E03": {
+    "ok": true,
+    "device_args": {
+      "goal_id": "G03",
+      "target": {
+        "preset": "deployed"
+      },
+      "limits_id": "arm_default",
+      "joint_tol_rad": 0.05,
+      "scene_id": "scene01",
+      "motion_id": "M03",
+      "stable_ms": 500,
+      "timeout_s": 20,
+      "hold": true
+    },
+    "duration_s": 15,
+    "active_s": 10,
+    "extra_w": 40,
+    "delta": {
+      "arm": "deployed",
+      "joints_rad": [
+        0,
+        -0.5,
+        3,
+        1,
+        0
+      ]
+    },
+    "issues": []
+  },
+  "E04": {
+    "ok": true,
+    "device_args": {
+      "device": "stereo",
+      "obs_id": "O04",
+      "mode": "stereo_pair",
+      "count": 1,
+      "interval_s": 0,
+      "storage_id": "mission",
+      "max_skew_ms": 10
+    },
+    "duration_s": 4,
+    "active_s": 0,
+    "extra_w": 0,
+    "delta": {
+      "free_mb": 96
+    },
+    "issues": []
+  },
+  "E05": {
+    "ok": true,
+    "device_args": {
+      "goal_id": "G05",
+      "target": {
+        "preset": "stowed"
+      },
+      "limits_id": "arm_default",
+      "joint_tol_rad": 0.05,
+      "scene_id": "scene01",
+      "motion_id": "M05",
+      "stable_ms": 500,
+      "timeout_s": 20,
+      "hold": true
+    },
+    "duration_s": 15,
+    "active_s": 10,
+    "extra_w": 40,
+    "delta": {
+      "arm": "stowed",
+      "joints_rad": [
+        -1.57,
+        -0.4,
+        -1.1,
+        -1.57,
+        -1.57
+      ]
+    },
+    "issues": []
+  },
+  "E06": {
+    "ok": true,
+    "device_args": {
+      "device": "stereo",
+      "state": "OFF",
+      "timeout_s": 5
+    },
+    "duration_s": 2,
+    "active_s": 0,
+    "extra_w": 0,
+    "delta": {
+      "power": {
+        "stereo": "OFF"
+      }
+    },
+    "issues": []
+  }
+}

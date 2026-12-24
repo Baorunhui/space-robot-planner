@@ -1,0 +1,386 @@
+{
+  "version": "0.3",
+  "purpose": "approved_design_baseline",
+  "events": [
+    {
+      "domain": "车体",
+      "code": "GO_TO",
+      "label": "到目标位姿",
+      "input": "目标位置、朝向可单独指定。可选必经区、容差和允许绕行范围。",
+      "example": "到 A 点并朝东；在当前位置改朝向。",
+      "done": "目标位置和朝向中所有指定项均达标并停稳。",
+      "scope": "需新增导航与到位控制。原地转尚未验证。",
+      "group": "drive"
+    },
+    {
+      "domain": "车体",
+      "code": "FOLLOW_ROUTE",
+      "label": "按指定路线行驶",
+      "input": "有序直线或圆弧段、各段限速、通过点与停靠点。",
+      "example": "沿车头直行 2 米；按给定半径左转 30°。",
+      "done": "按序通过关键点，沿途未超差，终点停稳。",
+      "scope": "首版直线和可行圆弧。需根据转向能力校核。",
+      "group": "drive"
+    },
+    {
+      "domain": "车体",
+      "code": "STOP",
+      "label": "中断行驶并停车",
+      "input": "当前运动编号、减速限制、停车超时。",
+      "example": "取消正在执行的行驶。",
+      "done": "旧运动失去控制权，确认车体停稳。原任务标记中断。",
+      "scope": "需新增抢占逻辑。零速度命令不代表机械抱闸。",
+      "group": "stop"
+    },
+    {
+      "domain": "车体",
+      "code": "HOLD",
+      "label": "定时驻留",
+      "input": "时长、最大漂移、允许速度。",
+      "example": "在观测点保持 30 秒。",
+      "done": "驻留全程保持在允许范围，时长满足。",
+      "scope": "用里程计监测。其他动作本身要求停稳时只加互锁。",
+      "group": "hold"
+    },
+    {
+      "domain": "机械臂",
+      "code": "ARM_MOVE",
+      "label": "移动到指定构型或作业位",
+      "input": "目标三选一：预设姿态、具名关节角、末端目标。另给速度和容差。",
+      "example": "展开、收臂、对准、接近、撤回。",
+      "done": "车辆停稳，关节回读达标。末端任务还需正解复核。",
+      "scope": "展收与关节目标已有入口。末端逆解、轨迹限速需新增。",
+      "group": "arm"
+    },
+    {
+      "domain": "机械臂",
+      "code": "SAMPLE",
+      "label": "采集样品",
+      "input": "目标编号、工具、数量、动作时长与保护限制。",
+      "example": "在已对准的 A 点取一份样品。",
+      "done": "末端由空变为持样，有相应传感或模型依据。",
+      "scope": "模型扩展。接触力和真实取样未验证。",
+      "group": "sample"
+    },
+    {
+      "domain": "机械臂",
+      "code": "STORE",
+      "label": "样品入仓",
+      "input": "样品编号、仓位、数量。",
+      "example": "将末端样品放入 1 号仓。",
+      "done": "仓位容量足够，末端释放与仓内增量一致。",
+      "scope": "模型扩展。移动到仓口另用 ARM_MOVE。",
+      "group": "store"
+    },
+    {
+      "domain": "载荷",
+      "code": "POWER_SET",
+      "label": "切换设备供电",
+      "input": "设备编号、目标 ON 或 OFF。",
+      "example": "开启相机、关闭加热器、给光谱仪上电。",
+      "done": "目标电源状态回读一致，记录变化时刻。",
+      "scope": "首版逻辑供电模型。现有相机有图像，不等于可控电源。",
+      "group": "power"
+    },
+    {
+      "domain": "载荷",
+      "code": "DEVICE_CONFIG",
+      "label": "设置设备工作参数",
+      "input": "设备编号和该型号允许的参数集。",
+      "example": "设置加热功率档位、相机采集模式或曝光。",
+      "done": "有效配置回读与请求一致，参数未越界。",
+      "scope": "只开放已声明参数，未实现的配置不可当作生效。",
+      "group": "config"
+    },
+    {
+      "domain": "载荷",
+      "code": "ACQUIRE",
+      "label": "执行一次观测并保存结果",
+      "input": "设备编号、模式、帧数、间隔、目标和存储要求。",
+      "example": "保存一对双目图像；定时拍摄 3 帧。",
+      "done": "收到本次触发后的新数据，时间、数量、文件和存储记账一致。",
+      "scope": "可接现有双目图像，需补采集与文件记录。",
+      "group": "acquire"
+    }
+  ],
+  "groups": {
+    "drive": [
+      {
+        "code": "DRV_ROUTE_LOAD",
+        "action": "装载可执行路线",
+        "params": "路线版本、坐标系、线段与弧段、终点策略",
+        "result": "已装载的版本和总长度"
+      },
+      {
+        "code": "DRV_LIMIT_SET",
+        "action": "绑定运动限制",
+        "params": "速度、加减速、允许偏差、超时",
+        "result": "生效的限制值"
+      },
+      {
+        "code": "DRV_PREPARE",
+        "action": "申请本次运动控制权",
+        "params": "路线版本、状态版本、有效期",
+        "result": "就绪或拒绝原因"
+      },
+      {
+        "code": "DRV_START",
+        "action": "启动跟踪",
+        "params": "路线版本、运动编号",
+        "result": "已启动，周期回读位姿"
+      },
+      {
+        "code": "DRV_VERIFY",
+        "action": "确认到点并停稳",
+        "params": "位置与角度容差、稳定时长、截止时间",
+        "result": "位姿误差、速度和结果"
+      },
+      {
+        "code": "DRV_END",
+        "action": "解除本次运动占用",
+        "params": "运动编号",
+        "result": "旧目标已清、控制权已释放"
+      }
+    ],
+    "stop": [
+      {
+        "code": "DRV_ABORT",
+        "action": "撤销原运动发送权",
+        "params": "运动编号",
+        "result": "旧控制循环已失效"
+      },
+      {
+        "code": "DRV_STOP",
+        "action": "受控停车",
+        "params": "减速度上限、时限",
+        "result": "开始停车"
+      },
+      {
+        "code": "DRV_STOP_VERIFY",
+        "action": "确认停止",
+        "params": "速度阈值、稳定时长",
+        "result": "实际速度和停车结果"
+      }
+    ],
+    "hold": [
+      {
+        "code": "DRV_HOLD_SET",
+        "action": "启动驻留监测",
+        "params": "参考位姿、时长、漂移限值",
+        "result": "开始时刻"
+      },
+      {
+        "code": "DRV_HOLD_VERIFY",
+        "action": "结束并核实驻留",
+        "params": "驻留编号",
+        "result": "最大漂移、持续时间、结果"
+      }
+    ],
+    "arm": [
+      {
+        "code": "ARM_GOAL_LOAD",
+        "action": "装载目标",
+        "params": "预设名或经校核的关节组目标",
+        "result": "有效目标与版本"
+      },
+      {
+        "code": "ARM_LIMIT_SET",
+        "action": "绑定运动限制",
+        "params": "关节限位、速度、容差",
+        "result": "设备接受的限制"
+      },
+      {
+        "code": "ARM_PREPARE",
+        "action": "申请作业许可",
+        "params": "车辆静止、作业区域、姿态版本",
+        "result": "许可或拒绝原因"
+      },
+      {
+        "code": "ARM_EXEC",
+        "action": "提交整组目标",
+        "params": "目标版本、动作编号",
+        "result": "执行已启动"
+      },
+      {
+        "code": "ARM_VERIFY",
+        "action": "确认构型",
+        "params": "各关节误差限、稳定时长",
+        "result": "目标、实际角与最大误差"
+      },
+      {
+        "code": "ARM_END",
+        "action": "结束本次占用",
+        "params": "动作编号、保持策略",
+        "result": "当前构型已记录，互锁仍有效"
+      }
+    ],
+    "sample": [
+      {
+        "code": "TOOL_PREPARE",
+        "action": "确认工具与目标",
+        "params": "目标、工具、持样状态",
+        "result": "作业许可"
+      },
+      {
+        "code": "TOOL_RUN",
+        "action": "执行采集",
+        "params": "数量、时限、保护参数",
+        "result": "采集状态"
+      },
+      {
+        "code": "TOOL_VERIFY",
+        "action": "确认采集",
+        "params": "目标与样品编号",
+        "result": "持样量及证据来源"
+      },
+      {
+        "code": "TOOL_SAFE",
+        "action": "停止工具并恢复",
+        "params": "工具编号",
+        "result": "工具静止或未知"
+      }
+    ],
+    "store": [
+      {
+        "code": "BIN_SELECT",
+        "action": "预约仓位",
+        "params": "仓位与剩余容量",
+        "result": "预约编号"
+      },
+      {
+        "code": "TOOL_RELEASE",
+        "action": "释放样品",
+        "params": "样品编号、预约编号",
+        "result": "释放回报"
+      },
+      {
+        "code": "BIN_VERIFY",
+        "action": "核实入仓",
+        "params": "样品编号、目标仓位",
+        "result": "末端与仓内状态一致，库存仅更新一次"
+      }
+    ],
+    "power": [
+      {
+        "code": "PWR_SWITCH",
+        "action": "设置目标供电状态",
+        "params": "设备、目标状态",
+        "result": "已受理或拒绝"
+      },
+      {
+        "code": "PWR_VERIFY",
+        "action": "核实供电",
+        "params": "设备、期望状态、超时",
+        "result": "状态、时间戳、来源"
+      }
+    ],
+    "config": [
+      {
+        "code": "DEV_PARAM_LOAD",
+        "action": "装载参数",
+        "params": "设备、参数集",
+        "result": "待使用版本"
+      },
+      {
+        "code": "DEV_APPLY",
+        "action": "应用配置",
+        "params": "配置版本",
+        "result": "生效状态"
+      },
+      {
+        "code": "DEV_READBACK",
+        "action": "核对有效配置",
+        "params": "设备与版本",
+        "result": "参数实值或模型值"
+      }
+    ],
+    "acquire": [
+      {
+        "code": "OBS_SETUP",
+        "action": "准备观测",
+        "params": "模式、数量、容量预算",
+        "result": "分配观测编号"
+      },
+      {
+        "code": "OBS_TRIGGER",
+        "action": "开始采集",
+        "params": "观测编号、间隔",
+        "result": "触发时间"
+      },
+      {
+        "code": "OBS_SAVE",
+        "action": "写入结果",
+        "params": "观测编号、存储位置",
+        "result": "文件编号与字节数"
+      },
+      {
+        "code": "OBS_VERIFY",
+        "action": "核实数据",
+        "params": "帧数、时标与配对条件",
+        "result": "有效帧数及文件清单"
+      }
+    ]
+  },
+  "example": [
+    {
+      "id": "E01",
+      "type": "POWER_SET",
+      "description": "相机逻辑上电",
+      "params": {
+        "device": "stereo",
+        "state": "ON"
+      }
+    },
+    {
+      "id": "E02",
+      "type": "FOLLOW_ROUTE",
+      "description": "沿车头前进 2 米并停稳",
+      "params": {
+        "frame": "body_at_start",
+        "segments": [
+          {
+            "type": "line",
+            "distance_mm": 2000
+          }
+        ],
+        "max_speed_mm_s": 200,
+        "finish": "stop"
+      }
+    },
+    {
+      "id": "E03",
+      "type": "ARM_MOVE",
+      "description": "展臂",
+      "params": {
+        "preset": "deployed"
+      }
+    },
+    {
+      "id": "E04",
+      "type": "ACQUIRE",
+      "description": "保存一对新图像",
+      "params": {
+        "device": "stereo",
+        "mode": "stereo_pair",
+        "count": 1
+      }
+    },
+    {
+      "id": "E05",
+      "type": "ARM_MOVE",
+      "description": "收臂",
+      "params": {
+        "preset": "stowed"
+      }
+    },
+    {
+      "id": "E06",
+      "type": "POWER_SET",
+      "description": "相机逻辑断电",
+      "params": {
+        "device": "stereo",
+        "state": "OFF"
+      }
+    }
+  ]
+}

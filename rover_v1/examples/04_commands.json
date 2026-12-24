@@ -1,0 +1,517 @@
+{
+  "version": "1.0",
+  "task_id": "T01",
+  "plan_id": "P01-v1",
+  "scene_id": "scene01",
+  "map_version": "M01-v1",
+  "revision": 12,
+  "fixture": true,
+  "commands": [
+    {
+      "id": "C01",
+      "event_id": "E01",
+      "seq": 1,
+      "code": "PWR_SWITCH",
+      "handler": "power",
+      "params": {
+        "device": "stereo",
+        "state": "ON"
+      },
+      "send_utc": "2027-01-05T10:00:00",
+      "execute_utc": "2027-01-05T10:00:30",
+      "mode": "Q",
+      "requires": [],
+      "guard_ref": "E01"
+    },
+    {
+      "id": "C02",
+      "event_id": "E01",
+      "seq": 2,
+      "code": "PWR_VERIFY",
+      "handler": "power",
+      "params": {
+        "device": "stereo",
+        "state": "ON",
+        "timeout_s": 5
+      },
+      "send_utc": "2027-01-05T10:00:01",
+      "execute_utc": "2027-01-05T10:00:31",
+      "mode": "Q",
+      "requires": [
+        "C01"
+      ],
+      "guard_ref": "E01"
+    },
+    {
+      "id": "C03",
+      "event_id": "E02",
+      "seq": 3,
+      "code": "DRV_ROUTE_LOAD",
+      "handler": "drive",
+      "params": {
+        "route_id": "P02",
+        "map_version": "M01-v1",
+        "start_mm": [
+          10000,
+          5000
+        ],
+        "segments": [
+          {
+            "type": "line",
+            "end_mm": [
+              12000,
+              5000
+            ],
+            "end_speed_mm_s": 0
+          }
+        ],
+        "finish": "stop"
+      },
+      "send_utc": "2027-01-05T10:00:02",
+      "execute_utc": "2027-01-05T10:00:32",
+      "mode": "Q",
+      "requires": [
+        "C02"
+      ],
+      "guard_ref": "E02"
+    },
+    {
+      "id": "C04",
+      "event_id": "E02",
+      "seq": 4,
+      "code": "DRV_LIMIT_SET",
+      "handler": "drive",
+      "params": {
+        "route_id": "P02",
+        "max_speed_mm_s": 200,
+        "accel_mm_s2": 100,
+        "decel_mm_s2": 100,
+        "max_error_mm": 100,
+        "timeout_s": 30
+      },
+      "send_utc": "2027-01-05T10:00:03",
+      "execute_utc": "2027-01-05T10:00:33",
+      "mode": "Q",
+      "requires": [
+        "C03"
+      ],
+      "guard_ref": "E02"
+    },
+    {
+      "id": "C05",
+      "event_id": "E02",
+      "seq": 5,
+      "code": "DRV_PREPARE",
+      "handler": "drive",
+      "params": {
+        "route_id": "P02",
+        "scene_id": "scene01",
+        "start_tol_mm": 50
+      },
+      "send_utc": "2027-01-05T10:00:04",
+      "execute_utc": "2027-01-05T10:00:34",
+      "mode": "Q",
+      "requires": [
+        "C04"
+      ],
+      "guard_ref": "E02"
+    },
+    {
+      "id": "C06",
+      "event_id": "E02",
+      "seq": 6,
+      "code": "DRV_START",
+      "handler": "drive",
+      "params": {
+        "route_id": "P02",
+        "motion_id": "M02"
+      },
+      "send_utc": "2027-01-05T10:00:05",
+      "execute_utc": "2027-01-05T10:00:35",
+      "mode": "Q",
+      "requires": [
+        "C05"
+      ],
+      "guard_ref": "E02"
+    },
+    {
+      "id": "C07",
+      "event_id": "E02",
+      "seq": 7,
+      "code": "DRV_VERIFY",
+      "handler": "drive",
+      "params": {
+        "motion_id": "M02",
+        "goal_mm": [
+          12000,
+          5000
+        ],
+        "pos_tol_mm": 50,
+        "speed_tol_mm_s": 10,
+        "stable_ms": 500
+      },
+      "send_utc": "2027-01-05T10:00:06",
+      "execute_utc": "2027-01-05T10:00:48",
+      "mode": "Q",
+      "requires": [
+        "C06"
+      ],
+      "guard_ref": "E02"
+    },
+    {
+      "id": "C08",
+      "event_id": "E02",
+      "seq": 8,
+      "code": "DRV_END",
+      "handler": "drive",
+      "params": {
+        "motion_id": "M02"
+      },
+      "send_utc": "2027-01-05T10:00:07",
+      "execute_utc": "2027-01-05T10:00:49",
+      "mode": "Q",
+      "requires": [
+        "C07"
+      ],
+      "guard_ref": "E02"
+    },
+    {
+      "id": "C09",
+      "event_id": "E03",
+      "seq": 9,
+      "code": "ARM_GOAL_LOAD",
+      "handler": "arm",
+      "params": {
+        "goal_id": "G03",
+        "target": {
+          "preset": "deployed"
+        }
+      },
+      "send_utc": "2027-01-05T10:00:08",
+      "execute_utc": "2027-01-05T10:00:50",
+      "mode": "Q",
+      "requires": [
+        "C08"
+      ],
+      "guard_ref": "E03"
+    },
+    {
+      "id": "C10",
+      "event_id": "E03",
+      "seq": 10,
+      "code": "ARM_LIMIT_SET",
+      "handler": "arm",
+      "params": {
+        "goal_id": "G03",
+        "limits_id": "arm_default",
+        "joint_tol_rad": 0.05
+      },
+      "send_utc": "2027-01-05T10:00:09",
+      "execute_utc": "2027-01-05T10:00:51",
+      "mode": "Q",
+      "requires": [
+        "C09"
+      ],
+      "guard_ref": "E03"
+    },
+    {
+      "id": "C11",
+      "event_id": "E03",
+      "seq": 11,
+      "code": "ARM_PREPARE",
+      "handler": "arm",
+      "params": {
+        "goal_id": "G03",
+        "scene_id": "scene01"
+      },
+      "send_utc": "2027-01-05T10:00:10",
+      "execute_utc": "2027-01-05T10:00:52",
+      "mode": "Q",
+      "requires": [
+        "C10"
+      ],
+      "guard_ref": "E03"
+    },
+    {
+      "id": "C12",
+      "event_id": "E03",
+      "seq": 12,
+      "code": "ARM_EXEC",
+      "handler": "arm",
+      "params": {
+        "goal_id": "G03",
+        "motion_id": "M03"
+      },
+      "send_utc": "2027-01-05T10:00:11",
+      "execute_utc": "2027-01-05T10:00:53",
+      "mode": "Q",
+      "requires": [
+        "C11"
+      ],
+      "guard_ref": "E03"
+    },
+    {
+      "id": "C13",
+      "event_id": "E03",
+      "seq": 13,
+      "code": "ARM_VERIFY",
+      "handler": "arm",
+      "params": {
+        "motion_id": "M03",
+        "joint_tol_rad": 0.05,
+        "stable_ms": 500,
+        "timeout_s": 20
+      },
+      "send_utc": "2027-01-05T10:00:12",
+      "execute_utc": "2027-01-05T10:01:03",
+      "mode": "Q",
+      "requires": [
+        "C12"
+      ],
+      "guard_ref": "E03"
+    },
+    {
+      "id": "C14",
+      "event_id": "E03",
+      "seq": 14,
+      "code": "ARM_END",
+      "handler": "arm",
+      "params": {
+        "motion_id": "M03",
+        "hold": true
+      },
+      "send_utc": "2027-01-05T10:00:13",
+      "execute_utc": "2027-01-05T10:01:04",
+      "mode": "Q",
+      "requires": [
+        "C13"
+      ],
+      "guard_ref": "E03"
+    },
+    {
+      "id": "C15",
+      "event_id": "E04",
+      "seq": 15,
+      "code": "OBS_SETUP",
+      "handler": "camera",
+      "params": {
+        "device": "stereo",
+        "obs_id": "O04",
+        "mode": "stereo_pair",
+        "count": 1
+      },
+      "send_utc": "2027-01-05T10:00:14",
+      "execute_utc": "2027-01-05T10:01:05",
+      "mode": "Q",
+      "requires": [
+        "C14"
+      ],
+      "guard_ref": "E04"
+    },
+    {
+      "id": "C16",
+      "event_id": "E04",
+      "seq": 16,
+      "code": "OBS_TRIGGER",
+      "handler": "camera",
+      "params": {
+        "obs_id": "O04",
+        "interval_s": 0
+      },
+      "send_utc": "2027-01-05T10:00:15",
+      "execute_utc": "2027-01-05T10:01:06",
+      "mode": "Q",
+      "requires": [
+        "C15"
+      ],
+      "guard_ref": "E04"
+    },
+    {
+      "id": "C17",
+      "event_id": "E04",
+      "seq": 17,
+      "code": "OBS_SAVE",
+      "handler": "camera",
+      "params": {
+        "obs_id": "O04",
+        "storage_id": "mission"
+      },
+      "send_utc": "2027-01-05T10:00:16",
+      "execute_utc": "2027-01-05T10:01:07",
+      "mode": "Q",
+      "requires": [
+        "C16"
+      ],
+      "guard_ref": "E04"
+    },
+    {
+      "id": "C18",
+      "event_id": "E04",
+      "seq": 18,
+      "code": "OBS_VERIFY",
+      "handler": "camera",
+      "params": {
+        "obs_id": "O04",
+        "count": 1,
+        "max_skew_ms": 10
+      },
+      "send_utc": "2027-01-05T10:00:17",
+      "execute_utc": "2027-01-05T10:01:08",
+      "mode": "Q",
+      "requires": [
+        "C17"
+      ],
+      "guard_ref": "E04"
+    },
+    {
+      "id": "C19",
+      "event_id": "E05",
+      "seq": 19,
+      "code": "ARM_GOAL_LOAD",
+      "handler": "arm",
+      "params": {
+        "goal_id": "G05",
+        "target": {
+          "preset": "stowed"
+        }
+      },
+      "send_utc": "2027-01-05T10:00:18",
+      "execute_utc": "2027-01-05T10:01:09",
+      "mode": "Q",
+      "requires": [
+        "C18"
+      ],
+      "guard_ref": "E05"
+    },
+    {
+      "id": "C20",
+      "event_id": "E05",
+      "seq": 20,
+      "code": "ARM_LIMIT_SET",
+      "handler": "arm",
+      "params": {
+        "goal_id": "G05",
+        "limits_id": "arm_default",
+        "joint_tol_rad": 0.05
+      },
+      "send_utc": "2027-01-05T10:00:19",
+      "execute_utc": "2027-01-05T10:01:10",
+      "mode": "Q",
+      "requires": [
+        "C19"
+      ],
+      "guard_ref": "E05"
+    },
+    {
+      "id": "C21",
+      "event_id": "E05",
+      "seq": 21,
+      "code": "ARM_PREPARE",
+      "handler": "arm",
+      "params": {
+        "goal_id": "G05",
+        "scene_id": "scene01"
+      },
+      "send_utc": "2027-01-05T10:00:20",
+      "execute_utc": "2027-01-05T10:01:11",
+      "mode": "Q",
+      "requires": [
+        "C20"
+      ],
+      "guard_ref": "E05"
+    },
+    {
+      "id": "C22",
+      "event_id": "E05",
+      "seq": 22,
+      "code": "ARM_EXEC",
+      "handler": "arm",
+      "params": {
+        "goal_id": "G05",
+        "motion_id": "M05"
+      },
+      "send_utc": "2027-01-05T10:00:21",
+      "execute_utc": "2027-01-05T10:01:12",
+      "mode": "Q",
+      "requires": [
+        "C21"
+      ],
+      "guard_ref": "E05"
+    },
+    {
+      "id": "C23",
+      "event_id": "E05",
+      "seq": 23,
+      "code": "ARM_VERIFY",
+      "handler": "arm",
+      "params": {
+        "motion_id": "M05",
+        "joint_tol_rad": 0.05,
+        "stable_ms": 500,
+        "timeout_s": 20
+      },
+      "send_utc": "2027-01-05T10:00:22",
+      "execute_utc": "2027-01-05T10:01:22",
+      "mode": "Q",
+      "requires": [
+        "C22"
+      ],
+      "guard_ref": "E05"
+    },
+    {
+      "id": "C24",
+      "event_id": "E05",
+      "seq": 24,
+      "code": "ARM_END",
+      "handler": "arm",
+      "params": {
+        "motion_id": "M05",
+        "hold": true
+      },
+      "send_utc": "2027-01-05T10:00:23",
+      "execute_utc": "2027-01-05T10:01:23",
+      "mode": "Q",
+      "requires": [
+        "C23"
+      ],
+      "guard_ref": "E05"
+    },
+    {
+      "id": "C25",
+      "event_id": "E06",
+      "seq": 25,
+      "code": "PWR_SWITCH",
+      "handler": "power",
+      "params": {
+        "device": "stereo",
+        "state": "OFF"
+      },
+      "send_utc": "2027-01-05T10:00:24",
+      "execute_utc": "2027-01-05T10:01:24",
+      "mode": "Q",
+      "requires": [
+        "C24"
+      ],
+      "guard_ref": "E06"
+    },
+    {
+      "id": "C26",
+      "event_id": "E06",
+      "seq": 26,
+      "code": "PWR_VERIFY",
+      "handler": "power",
+      "params": {
+        "device": "stereo",
+        "state": "OFF",
+        "timeout_s": 5
+      },
+      "send_utc": "2027-01-05T10:00:25",
+      "execute_utc": "2027-01-05T10:01:25",
+      "mode": "Q",
+      "requires": [
+        "C25"
+      ],
+      "guard_ref": "E06"
+    }
+  ]
+}

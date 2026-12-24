@@ -1,0 +1,56 @@
+[
+  {
+    "id": "E01",
+    "type": "POWER_SET",
+    "params": {
+      "device": "stereo",
+      "state": "ON"
+    }
+  },
+  {
+    "id": "E02",
+    "type": "FOLLOW_ROUTE",
+    "params": {
+      "frame": "body_at_start",
+      "segments": [
+        {
+          "type": "line",
+          "distance_mm": 2000
+        }
+      ],
+      "max_speed_mm_s": 200,
+      "finish": "stop"
+    }
+  },
+  {
+    "id": "E03",
+    "type": "ARM_MOVE",
+    "params": {
+      "preset": "deployed"
+    }
+  },
+  {
+    "id": "E04",
+    "type": "ACQUIRE",
+    "params": {
+      "device": "stereo",
+      "mode": "stereo_pair",
+      "count": 1
+    }
+  },
+  {
+    "id": "E05",
+    "type": "ARM_MOVE",
+    "params": {
+      "preset": "stowed"
+    }
+  },
+  {
+    "id": "E06",
+    "type": "POWER_SET",
+    "params": {
+      "device": "stereo",
+      "state": "OFF"
+    }
+  }
+]

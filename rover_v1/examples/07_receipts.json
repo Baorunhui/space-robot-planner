@@ -1,0 +1,29 @@
+[
+  {
+    "run_id": "R01",
+    "command_id": "C06",
+    "status": "accepted",
+    "reason": null,
+    "sim_s": 5,
+    "actual": {
+      "motion_id": "M02"
+    },
+    "source": "fixture"
+  },
+  {
+    "run_id": "R01",
+    "command_id": "C07",
+    "status": "succeeded",
+    "reason": null,
+    "sim_s": 18,
+    "actual": {
+      "pose_mm": [
+        12000,
+        5000
+      ],
+      "speed_mm_s": 0,
+      "stable_ms": 500
+    },
+    "source": "fixture"
+  }
+]
