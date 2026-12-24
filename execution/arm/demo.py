@@ -1,0 +1,4 @@
+from execution.sim.demo import run
+
+if __name__ == "__main__":
+    run("arm")
