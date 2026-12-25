@@ -43,3 +43,40 @@ executed_events: ['E01', 'E02'] | E03_started: False
 ## 能力边界与待接入项
 - 离线演示使用 `allow_fixture=True` 和 stub handler 模拟 `drive`/`arm`/`camera` 的 `E02` 失败，不代表真机/ROS 实测通过。
 - 待接入：真实 `drive`（刘沛）、`arm`/`camera`（刘梓昂）、`planner_v1`（兰睿喆）、Flask Blueprint（`/ui/rover/v1`）以及工作站独立 ROS 执行进程（`127.0.0.1:18766`）。
+
+## 汇报示例：`03 -> 04` 具体是怎么转换的？
+
+以样例中的 **E01（打开双目相机）** 和 **E02（直行 2 米）** 为例：
+
+### 1. 输入：`03_plan.json`（事件级计划）
+```json
+{
+  "id": "E01",
+  "type": "POWER_SET",
+  "start_utc": "2027-01-05T10:00:30",
+  "end_utc": "2027-01-05T10:00:32",
+  "command_offsets_s": [0, 1],
+  "device_args": {
+    "device": "stereo",
+    "state": "ON",
+    "timeout_s": 5
+  }
+}
+```
+意思是：10:00:30 开始，给双目相机 `stereo` 上电（`ON`），超时 5 秒，按偏移 `0s / 1s` 分两步执行。
+
+### 2. 输出：`04_commands.json`（指令级队列）
+`compile_commands()` 查询 `catalog.json` 和 `bindings.json`，将 `POWER_SET` 拆成 2 条具体指令：
+- **`C01`（`PWR_SWITCH`）**：从 `device_args` 提取 `device`、`state`，补齐 `seq=1`、`handler="power"`、`send_utc=10:00:00`、`execute_utc=10:00:30`、`requires=[]`。
+- **`C02`（`PWR_VERIFY`）**：提取 `device`、`state`、`timeout_s=5`，补齐 `seq=2`、`handler="power"`、`send_utc=10:00:01`、`execute_utc=10:00:31`、`requires=["C01"]`（必须等 `C01` 成功）。
+
+同理，`E02` 展开为 `C03`～`C08`，`E03` 展开为 `C09`～`C14`，全部 6 个事件共 **26 条指令（`C01`～`C26`）**。
+
+### 3. 输出结果逐行对照
+| 输出行 | 在这个例子里表示什么 |
+| :--- | :--- |
+| `PASS \| 10 events / 33 codes \| example: 6 steps / 26 commands \| 28.931111 Wh` | 公共契约与样例（10 类事件、33 种指令、6 步 26 条样例指令）自检通过。 |
+| `compile 03->04 commands: 26 \| exact_match_04: True` | 编译出的 `C01`～`C26` 与官方标准答案 `04_commands.json` 完全一致。 |
+| `real_compiler_rejects_fixture: True` | 因样例带 `fixture: true`，真实入口默认报错拦截，防止假数据下发真车。 |
+| `run_status: failed \| stopped_at: E02/C07` | 演示中 `E02` 的 `C07`（`DRV_VERIFY`，确认停稳）模拟失败，执行器立即停在 `E02/C07` 并置状态为 `failed`。 |
+| `executed_events: ['E01', 'E02'] \| E03_started: False` | `C07` 失败后 `C08` 未跑，依赖 `C08` 的 `E03`（展臂，`C09`～`C14`）完全未启动。 |
